@@ -159,12 +159,6 @@ void CHudHealth::GetPainColor( int &r, int &g, int &b )
 
 int CHudHealth::Draw( float flTime )
 {
-	// RTN F10: com o HUD novo (rtn_hud_style 1), o numero classico de vida
-	// some - a silhueta + bloody HUD ditam o tamanho da vida (pedido do user).
-	extern cvar_t *rtn_hud_style;
-	if( rtn_hud_style && rtn_hud_style->value >= 1.0f )
-		return 0;
-
 	int r, g, b;
 	int a = 0, x, y;
 	int HealthWidth;
@@ -174,58 +168,69 @@ int CHudHealth::Draw( float flTime )
 
 	if( !m_hSprite )
 		m_hSprite = LoadSprite( PAIN_NAME );
-	
-	// Has health changed? Flash the health #
-	if( m_fFade )
+
+	// RTN F10: com o HUD novo (rtn_hud_style 1), o numero classico de vida
+	// some - a silhueta + bloody HUD ditam o tamanho da vida (pedido do user).
+	// So pula o numero/cruz classicos: pain compass (DrawPain) e os icones
+	// de dano (DrawDamage) sao independentes do estilo de HUD e tem que
+	// continuar funcionando sempre.
+	extern cvar_t *rtn_hud_style;
+	bool bClassicHealthNumber = !( rtn_hud_style && rtn_hud_style->value >= 1.0f );
+
+	if( bClassicHealthNumber )
 	{
-		m_fFade -= (gHUD.m_flTimeDelta * 20);
-		if( m_fFade <= 0 )
+		// Has health changed? Flash the health #
+		if( m_fFade )
+		{
+			m_fFade -= (gHUD.m_flTimeDelta * 20);
+			if( m_fFade <= 0 )
+			{
+				a = MIN_ALPHA;
+				m_fFade = 0;
+			}
+
+			// Fade the health number back to dim
+			a = MIN_ALPHA +  (m_fFade/FADE_TIME) * 128;
+
+		}
+		else
 		{
 			a = MIN_ALPHA;
-			m_fFade = 0;
 		}
 
-		// Fade the health number back to dim
-		a = MIN_ALPHA +  (m_fFade/FADE_TIME) * 128;
+		// If health is getting low, make it bright red
+		if( m_iHealth <= 15 )
+			a = 255;
 
-	}
-	else
-	{
-		a = MIN_ALPHA;
-	}
-	
-	// If health is getting low, make it bright red
-	if( m_iHealth <= 15 )
-		a = 255;
-		
-	GetPainColor( r, g, b );
-	ScaleColors( r, g, b, a );
+		GetPainColor( r, g, b );
+		ScaleColors( r, g, b, a );
 
-	// Only draw health if we have the suit.
-	if (gHUD.HasWeapon( WEAPON_SUIT ))
-	{
-		HealthWidth = gHUD.GetSpriteRect( gHUD.m_HUD_number_0 ).right - gHUD.GetSpriteRect( gHUD.m_HUD_number_0 ).left;
-		int CrossWidth = gHUD.GetSpriteRect( m_HUD_cross ).right - gHUD.GetSpriteRect( m_HUD_cross ).left;
+		// Only draw health if we have the suit.
+		if (gHUD.HasWeapon( WEAPON_SUIT ))
+		{
+			HealthWidth = gHUD.GetSpriteRect( gHUD.m_HUD_number_0 ).right - gHUD.GetSpriteRect( gHUD.m_HUD_number_0 ).left;
+			int CrossWidth = gHUD.GetSpriteRect( m_HUD_cross ).right - gHUD.GetSpriteRect( m_HUD_cross ).left;
 
-		y = ScreenHeight - gHUD.m_iFontHeight - gHUD.m_iFontHeight / 2;
-		x = CrossWidth /2;
+			y = ScreenHeight - gHUD.m_iFontHeight - gHUD.m_iFontHeight / 2;
+			x = CrossWidth /2;
 
-		SPR_Set( gHUD.GetSprite(m_HUD_cross ), r, g, b );
-		SPR_DrawAdditive( 0, x, y, &gHUD.GetSpriteRect( m_HUD_cross ));
+			SPR_Set( gHUD.GetSprite(m_HUD_cross ), r, g, b );
+			SPR_DrawAdditive( 0, x, y, &gHUD.GetSpriteRect( m_HUD_cross ));
 
-		x = CrossWidth + HealthWidth / 2;
+			x = CrossWidth + HealthWidth / 2;
 
-		x = gHUD.DrawHudNumber( x, y, DHN_3DIGITS | DHN_DRAWZERO, m_iHealth, r, g, b );
+			x = gHUD.DrawHudNumber( x, y, DHN_3DIGITS | DHN_DRAWZERO, m_iHealth, r, g, b );
 
-		x += HealthWidth / 2;
+			x += HealthWidth / 2;
 
-		int iHeight = gHUD.m_iFontHeight;
-		int iWidth = HealthWidth / 10;
+			int iHeight = gHUD.m_iFontHeight;
+			int iWidth = HealthWidth / 10;
 
-		r = gHUD.m_color.r;
-		g = gHUD.m_color.g;
-		b = gHUD.m_color.b;
-		FillRGBA( x, y, iWidth, iHeight, r, g, b, a );
+			r = gHUD.m_color.r;
+			g = gHUD.m_color.g;
+			b = gHUD.m_color.b;
+			FillRGBA( x, y, iWidth, iHeight, r, g, b, a );
+		}
 	}
 
 	DrawDamage( flTime );
