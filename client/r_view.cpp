@@ -396,8 +396,28 @@ void V_CalcGunAngle( struct ref_params_s *pparams )
 		// viewmodel normal continua (sem o evento espurio).
 	}
 
-	viewent->angles[YAW] = pparams->viewangles[YAW] + pparams->crosshairangle[YAW];
-	viewent->angles[PITCH] = pparams->viewangles[PITCH] + pparams->crosshairangle[PITCH] * 0.25f;
+	// RTN fix: pparams->crosshairangle e nativo do engine (auto-mira/suavizacao
+	// classica do GoldSrc) - soma um offset ao angulo do MODELO da arma (yaw
+	// 100%, pitch 25%) sem o mesmo offset existir na camera real. Fora da
+	// mira isso da uma sensacao de peso/vida a arma (mantido de proposito -
+	// pedido do user). Mirado, vira o MESMO problema de fundo do roll do
+	// lean e do tracante (ja corrigidos): o modelo da arma diverge
+	// visualmente do centro real da tela conforme o jogador olha ao redor,
+	// mesmo o tiro real saindo sempre do centro (GetCameraOrientation() nunca
+	// usou crosshairangle). RTN_IsCurrentSpreadIronSight() e o mesmo sinal
+	// local, recalculado todo frame, ja validado em jogo pro roll do lean -
+	// ver o comentario grande em V_CalcViewRoll ou a secao de lean mais abaixo.
+	bool bAimingNowGun = RTN_HasCurrentSpread() && RTN_IsCurrentSpreadIronSight();
+	if( bAimingNowGun )
+	{
+		viewent->angles[YAW] = pparams->viewangles[YAW];
+		viewent->angles[PITCH] = pparams->viewangles[PITCH];
+	}
+	else
+	{
+		viewent->angles[YAW] = pparams->viewangles[YAW] + pparams->crosshairangle[YAW];
+		viewent->angles[PITCH] = pparams->viewangles[PITCH] + pparams->crosshairangle[PITCH] * 0.25f;
+	}
 
 	// (o antigo hack de +3.5 graus de yaw ao segurar IN_RUN foi substituido
 	// pela pose completa de sprint - ver V_ApplySprintPose)
