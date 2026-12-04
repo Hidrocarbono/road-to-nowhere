@@ -461,6 +461,22 @@ void V_CalcViewModelLag( ref_params_t *pparams, Vector &origin, Vector &angles, 
 	Vector vOriginalOrigin = origin;
 	Vector vOriginalAngles = angles;
 
+	// RTN fix: o nudge de origin por pitch mais abaixo (right * -pitch * 0.03,
+	// linha "FIXME: old settings...") e um hack nativo do HL pra esconder
+	// poligonos expostos em pitch alto - empurra o viewmodel pro lado (direita
+	// olhando pra cima, esquerda olhando pra baixo, por causa do sinal de
+	// -pitch). Mirado isso desalinha visualmente o alho/retic do modelo do
+	// crosshair fixo no centro (o tiro continua saindo certo, sai da camera,
+	// so o MODELO desliza). Mesmo sinal ja usado pro crosshairangle/lean:
+	// trava o viewmodel na posicao sem lag/nudge enquanto em iron sight.
+	if( RTN_HasCurrentSpread() && RTN_IsCurrentSpreadIronSight() )
+	{
+		Vector vForwardNow;
+		AngleVectors( angles, vForwardNow, NULL, NULL );
+		m_vecLastFacing = vForwardNow;
+		return;
+	}
+
 	// Calculate our drift
 	Vector forward, right, up;
 
