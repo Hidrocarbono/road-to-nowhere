@@ -16,7 +16,8 @@ GNU General Public License for more details.
 WeaponData
 {
 	"viewmodel"	"models/view_aps.mdl"	// path to viewmodel
-	"playermodel"	"models/w_aps.mdl" 		// path to world model
+	"playermodel"	"models/p_aps.mdl" 		// p_: arma nas maos do jogador (pev->weaponmodel)
+	"worldmodel"	"models/w_aps.mdl" 		// w_: arma caida no chao (SET_MODEL da entidade)
 	"anim_prefix"	"onehanded" 		// player animation prefix
 	"bucket"		"1"			// slot number
 	"bucket_position"	"1"			// slot position
