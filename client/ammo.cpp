@@ -852,8 +852,12 @@ int CHudAmmo::MsgFunc_ItemPickup( const char *pszName, int iSize, void *pbuf )
 	BEGIN_READ( pszName, pbuf, iSize );
 	const char *szName = READ_STRING();
 
-	// Add the weapon to the history
-	gHR.AddToHistory( HISTSLOT_ITEM, szName );
+	(void)szName; // so avanca o cursor de leitura
+
+	// RTN: desligado de proposito - o icone classico do HL (bateria, medkit,
+	// etc.) no canto inferior direito saiu do HUD. Os icones de dano
+	// (CHudHealth::DrawDamage) e a pain compass (DrawPain) continuam.
+	// Pra voltar: gHR.AddToHistory( HISTSLOT_ITEM, szName );
 
 	END_READ();
 

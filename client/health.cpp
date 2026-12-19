@@ -464,7 +464,10 @@ void CHudHealth::UpdateTiles( float flTime, long bitsDamage )
 		{
 			// put this one at the bottom
 			pdmg->x = giDmgWidth / 8;
-			pdmg->y = ScreenHeight - giDmgHeight * 2;
+			// RTN: o icone novo nasce no MEIO da borda esquerda (mesma altura
+			// das mensagens de titles.txt com $position x -1), nao mais no
+			// canto inferior. Os mais antigos continuam subindo giDmgHeight.
+			pdmg->y = ( ScreenHeight - giDmgHeight ) / 2;
 			pdmg->fExpire=flTime + DMG_IMAGE_LIFE;
 			
 			// move everyone else up
