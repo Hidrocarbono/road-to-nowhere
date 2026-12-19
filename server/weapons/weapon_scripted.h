@@ -13,6 +13,7 @@ public:
 	DECLARE_CLASS( CWeaponScripted, CBasePlayerWeapon );
 	DECLARE_DATADESC();
 	CWeaponScripted();
+	virtual void KeyValue( KeyValueData *pkvd ) override;
 	virtual void Spawn( void ) override;
 	virtual void Precache( void ) override;
 	virtual int GetItemInfo( ItemInfo *p ) const override;

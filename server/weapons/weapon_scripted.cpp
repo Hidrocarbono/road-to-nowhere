@@ -87,6 +87,39 @@ CWeaponScripted::CWeaponScripted()
 	m_iDefaultAmmoOverride = -1;	// -1 = "nao informado": vale o defaultammo do script
 }
 
+// RTN: BEGIN_DATADESC/DEFINE_KEYFIELD (acima) sozinho NAO aplica a keyvalue do
+// mapa ao campo da classe - serve so pro save/restore. Sem este KeyValue()
+// explicito (mesmo padrao de CConveyorSetSpeed::KeyValue,
+// server/entities/conveyor_setspeed.cpp), "script"/"worldmodel"/"defaultammo"
+// caiam direto no CBaseEntity::KeyValue() generico, que nao reconhece esses
+// nomes e so devolve fHandled=FALSE - m_iszScript ficava pra sempre vazio
+// (iStringNull do construtor), o bloco de troca de classname em Spawn() nunca
+// rodava, e a arma caia no fallback hardcoded de MP5 em
+// CMP5WeaponContext::Deploy() (game_shared/weapons/mp5.cpp). Isso explicava
+// por que nenhum dos dois logs de diagnostico (nem "WeaponScript Deploy",
+// nem "weapon_scripted: script [...] nao existe") aparecia no console: o
+// codigo que os imprime nunca era alcancado.
+void CWeaponScripted::KeyValue( KeyValueData *pkvd )
+{
+	if( FStrEq( pkvd->szKeyName, "script" ))
+	{
+		m_iszScript = ALLOC_STRING( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if( FStrEq( pkvd->szKeyName, "worldmodel" ))
+	{
+		m_iszWorldModel = ALLOC_STRING( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if( FStrEq( pkvd->szKeyName, "defaultammo" ))
+	{
+		m_iDefaultAmmoOverride = Q_atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else
+		BaseClass::KeyValue( pkvd );
+}
+
 void CWeaponScripted::Spawn( void )
 {
 	// Entidade generica "weapon_scripted" com o campo "script" do FGD: a arma passa a
