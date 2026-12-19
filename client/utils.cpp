@@ -247,9 +247,12 @@ void Physic_SweepTest(cl_entity_t *pTouch, const Vector &start, const Vector &mi
 	}
 
 	TraceMesh trm;	// a name like Doom3 :-)
-	if (FBitSet(RI->currententity->curstate.iuser1, CF_STATIC_ENTITY)) 
+	// NOTE: nao usar RI->currententity aqui: esta funcao tambem roda na predicao de
+	// movimento (PM_CatagorizeTextureType -> CL_PredictMovement), fora do render,
+	// onde RI->currententity e NULL e dava crash ao pisar em modelo SOLID_CUSTOM.
+	if (FBitSet(pev->iuser1, CF_STATIC_ENTITY))
 	{
-		if (RI->currententity->curstate.startpos != g_vecZero) {
+		if (pev->startpos != g_vecZero) {
 			scale = pev->startpos;
 		}
 	}
