@@ -332,12 +332,63 @@ Sistema de mapa que decide **quem aparece, onde e quando**, em vez de tudo fixo 
 
 ## Fase 5 — Clima e vento (render)
 
+### Decisões (rodada atual)
+
+- **Hora do dia / sol dinâmico: FORA DO ESCOPO (decisão do dono do projeto).** O sol em tempo real
+  existe (ver seção abaixo) mas custa caro demais. Medido em jogo pelo dono: **60 FPS com
+  `r_sun_allowed 0`, 10 FPS com `1`, 18–20 FPS com o sol ligado e as sombras do sol desligadas**
+  (`gl_sun_shadows 0` — leitura da mensagem do dono; confirmar). Sombra explica só parte da queda.
+  **[inferência, não medido]** o resto é a luz direcional cobrindo o mapa todo (passe extra no
+  mundo e no capim). Não construir a ponte `env_time` → `r_sun_daytime`.
+- **Alternativa barata registrada (não implementada):** o Diffusion (`Aynekko/Diffusion`, lido em
+  jan/2027) não faz dia/noite real: guarda um fator `tr.sunlightscale` (vindo de `worldspawn.fuser1`
+  por `TE_SUNLIGHT_SCALE`, entidade `env_sunlight_scale` acionada pelo mapper) e multiplica o
+  lightstyle do sol baked em `R_AnimateLight` (`client/render/r_light.cpp:579`), com o mesmo fator
+  nos modelos (`r_studio.cpp:4256`). Custo de FPS ~0; sombra fica fixa. No RTN o equivalente seria
+  escalar `LS_SKY` (0x14). **Diferença:** o Diffusion tem `LS_SUN` 0x14 + `LS_SKY` 0x15 (opção
+  `-skystyle 21` do compilador); o RTN só tem `LS_SKY` 0x14. Não sabemos se os mapas do RTN usam esse
+  estilo.
+- **Estados de clima (`env_weather`): adiado.** Dono: "vai ser bem complexo". O que existe hoje:
+  chuva/neve (`r_weather.cpp`, `env_rain`/`env_rainmodify` com vento X/Y), fog com forma
+  (`gl_fog_*`), nuvens animadas (`gl_sky_clouds*`), `env_postfx_controller`, `env_time` (só dispara
+  alvos; **nenhum consumidor** da hora). Falta um controlador que una tudo.
+- **Vento da grama: continua como item pequeno e independente** (abaixo).
+
+### Itens
+
 - **Vento paramétrico na grama:** novo uniform (direção + força + rajada) em vez do
-  `sin/cos` fixo. Fonte: cvar/entidade de mapa, opcionalmente ligado ao `windX/windY` da chuva.
-  Mudança pequena e contida (`scene_grass_vp.glsl`, `gl_grass.cpp`, `gl_shader.cpp/.h`).
+  `sin/cos` fixo (`scene_grass_vp.glsl`: `position.x += sin(position.z + u_RealTime*0.5)`, só vértices
+  1 e 2, só a menos de `GRASS_ANIM_DIST` 512). Fonte: cvar/entidade de mapa, opcionalmente ligado ao
+  `windX/windY` da chuva (`r_weather.cpp`, hoje **não** ligado à grama). Mudança pequena e contida
+  (`scene_grass_vp.glsl`, `gl_grass.cpp`, `gl_shader.cpp/.h`). **Não iniciado.**
 - **Clima:** variação de fog/nuvens/céu por parâmetro (ver CLAUDE.md: não é dia/noite real).
 - **Áudio por ambiente:** avaliar o DSP/`room_type` que o engine já tem **[inferência: não
   verificado o que o mod usa hoje]**.
+
+### Lanterna (jogador e grunt) — IMPLEMENTADO, NA `master`, compila, NÃO testado em jogo
+
+Commit `037fb76` (só sintaxe checada com `g++ -fsyntax-only`; build completo pelo
+`nightly-builds.yml`, ver abaixo).
+
+- **Jogador** (`client/render/gl_scene.cpp`, `R_SetupPlayerFlashlight`): antes cone 35°, +até 30° perto
+  de parede, intensidade 1.4, alcance 700, tudo fixo. Agora cvars `FCVAR_ARCHIVE`:
+  `rtn_flashlight_fov` (padrão **50**), `rtn_flashlight_fov_close` (**30**),
+  `rtn_flashlight_intensity` (**2.2**). Para o comportamento antigo: 35 / 30 / 1.4. FOV total
+  limitado a 120°. Só vale para o jogador local; alcance não mudou.
+- **Grunt** (`server/monsters/hgrunt.cpp`, `InitFlashlight`): era `CBaseEntity::Create("env_dynlight")`,
+  que roda o `Spawn()` da luz **antes** dos campos serem setados → `scale` 0 = **omni**, e
+  `renderamt` 200 entrava depois da divisão por 8 → **raio 1600 no cliente, com sombra, por grunt**.
+  Agora: `CreateEntityByName`, campos setados antes do `DispatchSpawn`, **spot** de 38°, alcance 700,
+  brilho 2.2, `SF_DYNLIGHT_NOSHADOW` (sem sombra, barato), flare; `MOVETYPE_FOLLOW` no grunt (o cliente
+  posiciona a cada frame, à altura dos olhos, apontando para onde o grunt olha — caminho
+  `cl_env_dynlight.cpp`). Constantes no topo de `InitFlashlight`.
+  **[inferência, a confirmar em jogo]:** direção só no plano horizontal (sem inclinação).
+- **Morte:** `RemoveFlashlight()` (`Killed`) agora também remove o ponto auxiliar de PVS do spot
+  (`pev->enemy`, `info_target` que não some junto com a luz), marca `EF_NODRAW` e remove. Rede de
+  segurança em `lights.cpp`: flag interna `SF_DYNLIGHT_DIEWITHOWNER` (16, não exposta no FGD) faz a
+  luz se remover no `PVSThink` se o dono morrer/sumir. **A causa de a luz ficar flutuando antes NÃO
+  foi identificada** (o `Killed` já tentava removê-la desde 2026-09-25); a correção é defensiva.
+- **Testar:** feixe do grunt aponta certo? luz some em tiro, granada e explosão? 2.2 é bom?
 
 ## Hora do dia e sombras dinâmicas (AUDITADO — o renderer JÁ tem isso)
 
@@ -407,5 +458,6 @@ servidor envia a hora (mensagem de usuário, ex. a cada minuto de jogo) → clie
 5. Colete, placas (`item_armorplate`) e `item_battery` como energia
 6. Diretor de spawn
 7. Vento paramétrico da grama; avaliação de LOD de árvores após medir FPS
+   (hora do dia/sol dinâmico descartado por custo; clima por estados adiado)
 
 Tamanho (estimativa, não medição): 1, 2 e 7 pequenos; 3, 5 médios; 4 e 6 médios a grandes.
