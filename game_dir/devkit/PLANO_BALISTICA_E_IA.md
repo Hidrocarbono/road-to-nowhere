@@ -83,8 +83,10 @@ Com uma classe só, a comparação munição × colete vira um **limiar fixo**. 
    O hitgroup é conhecido em `TraceAttack`, e `TraceAttack` não recebe o tipo de munição.
    Caminho: em `RTN_ResolveBulletImpact()` (`weapons.cpp`) registrar a penetração do tiro em
    variável global antes de chamar `TraceAttack` e limpar depois; o `TraceAttack` do jogador
-   guarda o hitgroup atingido; o `TakeDamage` consome os dois. **[inferência]** não confirmei
-   que o hitgroup já fica guardado no jogador entre `TraceAttack` e `TakeDamage` — verificar.
+   guarda o hitgroup atingido; o `TakeDamage` consome os dois. **Verificado:**
+   `CBasePlayer::TraceAttack` já grava `m_LastHitGroup = ptr->iHitgroup` (`player.cpp:313`),
+   e o campo é `DEFINE_FIELD` (`monsters.cpp:72`). Cuidado: em dano que não vem de tiro
+   (explosão, queda) o valor fica **velho**; só usá-lo quando o dano for `DMG_BULLET`.
 3. **HUD:** a mensagem `gmsgBattery` hoje manda `armorvalue` (`player.cpp:4720`) e o cliente
    tem os sprites `rtn_hud_armor_*` (`hud_status.cpp`). Reaproveitar enviando o número de
    placas; o desenho discreto é ajuste no cliente (`client/battery.cpp`).
@@ -100,6 +102,62 @@ Com uma classe só, a comparação munição × colete vira um **limiar fixo**. 
 ### Arte necessária
 Modelo de colete (se o colete também for pickup no mundo) e ícone de HUD de placa. A placa
 em si já tem modelo (`w_armour.mdl`).
+
+## Inventário do sistema de armadura que JÁ EXISTE (auditado)
+
+**Conclusão: já há um sistema de armadura completo — é o HEV do HL1, com acréscimos do RTN.**
+Não é sistema de colete; é um único valor `pev->armorvalue` (0..100) que absorve 80% do dano.
+Tudo o que lê ou escreve esse valor precisa ser decidido antes de mexer, senão dois sistemas
+convivem e se atrapalham.
+
+| Ponto | Onde | O que faz hoje |
+|---|---|---|
+| Valor | `pev->armorvalue` (`progdefs.h`); `armortype` existe e **não é usado** | 0..100 (`MAX_NORMAL_BATTERY`), salvo em save (`saverestore.cpp:117`) |
+| Spawn | `CBasePlayer::Spawn` (`player.cpp:3160`) | nasce com 0 |
+| Absorção | `CBasePlayer::TakeDamage` (`player.cpp:353-415`) | 80% do dano vai para o valor (custo ×0,5); explosão em multiplayer gasta o dobro; queda e afogamento não são absorvidos. **Vale para qualquer tipo de dano, não só tiro.** |
+| Pickup | `item_battery` (`item_battery.cpp`) | soma `sk_battery`; **exige `WEAPON_SUIT`**; modelo `w_armour.mdl` |
+| Valor do pickup | `sk_battery1/2/3` (`game.cpp:443`, default **0**) | **não há `skill.cfg` no repo**: se o seu não definir, o pickup dá 0 |
+| Carregador de parede | `func_recharge` (`func_recharge.cpp:118`) | +1 por 0,1 s até 100, gasta `sk_suitcharger` |
+| Virtual de base | `CBaseEntity::TakeArmor` (`cbase.cpp:1189`) | declarada, **ninguém chama** |
+| Loot | `hgrunt.cpp:319` (`HGRUNT_LOOT_BATTERY`) | larga `item_battery` |
+| Caixa quebrável | `func_break.cpp:34` (índice 1) | lista **só de acréscimo** ("add more items to the bottom"); índice 1 = `item_battery` |
+| `world_items` | `items.cpp:57` (tipo 44) | cria `item_battery` |
+| `impulse 101` | `scripts/weapons/impulse101.txt` | dá `item_suit` e `item_battery` |
+| Mapa | `primext.fgd:2988` | `item_battery` descrito como "HEV battery" |
+| HUD novo | `hud_status.cpp:146-254` | barra azul de armadura: preenchimento = `iBat/100`; sprites `rtn_hud_armor_*` |
+| HUD clássico | `battery.cpp` | oculto quando `rtn_hud_style >= 1`; exige `WEAPON_SUIT` |
+| Mensagem | `gmsgBattery` (`player.cpp:4720`) | manda `armorvalue` como short |
+| Outros leitores | `stats.cpp:124` (vida + armadura×2), `player.cpp:1698` (status bar de alvo) | leem o valor |
+| Usos alheios | `env_render.cpp:120`, `trigger_bounce.cpp:33` | reusam `pev->armorvalue` como campo genérico de **outras** entidades; não conflitam com o jogador |
+| Monstros | `combat.cpp:884` | sem armadura (`//!!!LATER`); `agrunt`/`baseturret` só têm efeito de ricochete |
+
+### Histórico recente relevante
+- A lanterna virou **infinita** e o NVG **não regenera mais sozinho** (`ba84950`): o NVG só
+  recarrega pegando `item_nvgoggles` (`GiveNVG()` → 100). Ou seja, **já existe demanda por um
+  item de energia do NVG**, e o `item_battery` como energia resolve isso.
+- `item_nvgoggles` usa `w_battery.mdl` como placeholder (`item_nvgoggles.cpp:12`); `w_battery.mdl`
+  foi adicionado junto com um novo `w_armour.mdl` (`beedf69`).
+
+### Regras para não gerar conflito (contrato proposto)
+1. **Uma fonte de verdade.** Reaproveitar `pev->armorvalue` como "carga do colete" mantém HUD,
+   save, status bar e `stats.cpp` funcionando sem mexer. Uma placa vale `PLATE_POINTS` (ex.: 25);
+   colete com 4 placas = 100 = teto atual.
+2. **Colete equipado é um flag separado** (não `WEAPON_SUIT`). Sem colete, `armorvalue`
+   é ignorado na absorção.
+3. **Absorção só de tiro** (`DMG_BULLET`) usa a regra nova (hitgroup + penetração). Para
+   explosão, corte e demais tipos, decidir: manter a regra antiga (percentual) ou não absorver.
+4. **`item_battery` deixa de mexer em `armorvalue`.** Passa a recarregar `m_iNVGBattery`.
+   `item_armorplate` assume o papel antigo (com `w_armour.mdl`).
+5. **Migração dos pontos da tabela**: loot do hgrunt, `func_recharge`, `world_items` tipo 44,
+   `impulse101.txt`, `primext.fgd`, HUD clássico (`battery.cpp`). Caixa quebrável: **acrescentar**
+   `item_armorplate` ao final da lista, sem mexer no índice 1.
+
+### Pendências de decisão
+- `func_recharge`: vira carregador de placa (1 placa por N de "suco"), de energia do NVG, ou é
+  removido dos mapas?
+- Explosão e dano corpo a corpo: a placa absorve ou não?
+- Valor de `sk_battery` no `skill.cfg` de quem joga: conferir.
+- `world_items` tipo 44 e mapas já feitos com `item_battery`: trocar um a um.
 
 ## Fase 3 — IA
 
