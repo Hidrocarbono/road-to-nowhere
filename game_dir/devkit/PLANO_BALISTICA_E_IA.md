@@ -23,7 +23,7 @@ a leitura clara do HL. Modelos e extensões do HL continuam. O engine (Xash3D-FW
 | Tiro | Um `UTIL_TraceLine` por tiro (`CBaseEntity::FireBullets`, `combat.cpp`). Jogador/armas de script têm `FireBullets` próprio (RNG com seed p/ predição). |
 | Impacto | `RTN_ResolveBulletImpact()` (`weapons.cpp`) é o núcleo **compartilhado** jogador/monstro. É o ponto único para mudar regra de impacto. |
 | Dano por distância | **Não existe.** Só a dispersão do hgrunt piora com a distância (`RTN_ACCURACY_FALLOFF_*`). |
-| Armadura do jogador | `pev->armorvalue` (`item_battery`), taxa fixa `ARMOR_RATIO 0.2` / `ARMOR_BONUS 0.5` (`player.cpp:353`). Sem classe, sem tipo de munição. |
+| Armadura do jogador | `pev->armorvalue` (pickup `item_battery`, modelo `w_armour.mdl`), taxa fixa `ARMOR_RATIO 0.2` / `ARMOR_BONUS 0.5` (`player.cpp:353`). Sem classe, sem tipo de munição. |
 | Armadura de monstro | Não existe (`combat.cpp:884`, `//!!!LATER - make armor consideration here`). |
 | Tiro que passa perto do jogador | Sem efeito algum. |
 | IA do hgrunt | Schedules completos: cobertura (node e lateral), supressão, granada, `EstablishLineOfFire`, reação a som. Squad com slots (`OccupySlot`). |
@@ -48,19 +48,58 @@ fração mínima de dano. Aplicado em `RTN_ResolveBulletImpact()`.
 - **Cuidado:** `ammodesc.txt` é CRLF — editar preservando `\r\n` (ver CLAUDE.md).
 - Fallback: se o campo não existir, comportamento atual (sem queda).
 
-## Fase 2 — armadura contra penetração de munição
+## Fase 2 — colete, placas e penetração de munição (DECIDIDO)
 
-- Cada **munição** ganha `penetration` (inteiro, ex. 1..6) no `ammodesc.txt`.
-- Cada **colete** tem `armor class` (1..6) e durabilidade (reaproveita `armorvalue`).
-- Regra simples: `pen >= class` → a maior parte do dano passa; `pen < class` → o colete
-  absorve mais e perde durabilidade proporcional. Fórmula exata a calibrar em jogo.
-- Hitgroup: colete só cobre tronco (`HITGROUP_CHEST`/`STOMACH`); cabeça e membros ignoram.
-- Precisa de **itens novos** (ver decisão abaixo) e HUD para mostrar classe/durabilidade.
-- Hgrunt também pode usar colete (classe por tipo de soldado), o que dá sentido à munição.
+### Decisões fechadas
+- **Uma classe de colete só.** O jogador nasce **com colete** equipado.
+- **Placas discretas** (estilo COD): o colete guarda N placas; cada placa absorve uma
+  quantidade fixa de dano e **quebra inteira**. HUD mostra o número de placas.
+- **Sem colete, sem proteção.** Colete equipado sem placa: protege pouco ou nada (a calibrar).
+- **`item_armorplate`** (novo): pickup de uma placa, com teto de placas no colete.
+  Modelo: **`models/w_armour.mdl`** (já existe no repo, é a placa).
+- **`item_battery` deixa de ser armadura** e passa a recarregar **energia**: visão noturna
+  (`m_iNVGBattery`, 0..100) e outros itens que consumam energia. Modelo original
+  `models/w_battery.mdl` (também já existe no repo).
+- O hgrunt hoje larga `item_battery` (`hgrunt.cpp:319`); passa a largar `item_armorplate`
+  (e, se fizer sentido, `item_battery` ocasional).
 
-**Decisão em aberto:** coletes com classe (estilo Tarkov) **ou** placas coletáveis (estilo COD).
-Recomendação: um único `item_vest` com keyvalue `armor_class`, durabilidade = `armorvalue`.
-Placas seriam uma variação do mesmo sistema (cada placa = carga de durabilidade).
+### Penetração (consequência da classe única)
+Com uma classe só, a comparação munição × colete vira um **limiar fixo**. A variedade vem da
+**munição**: cada tipo tem `penetration` no `ammodesc.txt` (campo opcional).
+- `penetration` abaixo do limiar: a placa absorve a maior parte do dano.
+- `penetration` no limiar ou acima: a maior parte passa; a placa ainda quebra.
+- Só `HITGROUP_CHEST`/`HITGROUP_STOMACH` contam; cabeça e membros ignoram o colete.
+- O campo `armor_class` continua existindo no código (valor único hoje) para permitir classes
+  no futuro sem refazer o sistema.
+
+### Decisões de implementação (o que o código exige)
+1. **O colete NÃO usa `WEAPON_SUIT`.** O suit HEV do HL hoje libera lanterna
+   (`player.cpp:3947`), geiger (`player.cpp:2646`), atualizações de voz do traje
+   (`player.cpp:2584`) e a coleta de bateria. Usar o mesmo flag para o colete acoplaria tudo
+   isso. Proposta: campos novos no `CBasePlayer` — flag de colete equipado e contagem de
+   placas — com `DEFINE_FIELD` (save/load). O `WEAPON_SUIT` segue dando lanterna, geiger e voz.
+2. **Hoje o cálculo de armadura está em `CBasePlayer::TakeDamage`** (`player.cpp:396`), com
+   taxa fixa (`ARMOR_RATIO 0.2`, `ARMOR_BONUS 0.5`) e **sem saber hitgroup nem munição**.
+   O hitgroup é conhecido em `TraceAttack`, e `TraceAttack` não recebe o tipo de munição.
+   Caminho: em `RTN_ResolveBulletImpact()` (`weapons.cpp`) registrar a penetração do tiro em
+   variável global antes de chamar `TraceAttack` e limpar depois; o `TraceAttack` do jogador
+   guarda o hitgroup atingido; o `TakeDamage` consome os dois. **[inferência]** não confirmei
+   que o hitgroup já fica guardado no jogador entre `TraceAttack` e `TakeDamage` — verificar.
+3. **HUD:** a mensagem `gmsgBattery` hoje manda `armorvalue` (`player.cpp:4720`) e o cliente
+   tem os sprites `rtn_hud_armor_*` (`hud_status.cpp`). Reaproveitar enviando o número de
+   placas; o desenho discreto é ajuste no cliente (`client/battery.cpp`).
+4. **Compatibilidade com mapas.** `item_battery` hoje **é** o pickup de armadura (usa
+   `w_armour.mdl`, `item_battery.cpp`). Mapas que já usam `item_battery` como armadura vão
+   passar a dar energia. Os `.bsp` do projeto não estão neste repo; é preciso listar os mapas
+   afetados e trocar para `item_armorplate` no editor. Atualizar também `primext.fgd`
+   (`primext.fgd:2988` descreve `item_battery` como "HEV battery" com o modelo `w_armour.mdl`).
+5. **Energia:** `item_battery` precisa de código novo para recarregar `m_iNVGBattery`
+   (hoje o NVG tem bateria própria, 0..100, publicada por `gmsgNVG`); a bateria da lanterna
+   fica a definir.
+
+### Arte necessária
+Modelo de colete (se o colete também for pickup no mundo) e ícone de HUD de placa. A placa
+em si já tem modelo (`w_armour.mdl`).
 
 ## Fase 3 — IA
 
@@ -129,7 +168,7 @@ Sistema de mapa que decide **quem aparece, onde e quando**, em vez de tudo fixo 
 2. Tiro de raspão + dano por distância
 3. Patrulha de squad (hgrunt)
 4. Flanco
-5. Coletes/armadura
+5. Colete, placas (`item_armorplate`) e `item_battery` como energia
 6. Diretor de spawn
 7. Vento paramétrico da grama; avaliação de LOD de árvores após medir FPS
 
