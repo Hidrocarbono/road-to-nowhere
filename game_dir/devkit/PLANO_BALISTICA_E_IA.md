@@ -144,19 +144,28 @@ convivem e se atrapalham.
    colete com 4 placas = 100 = teto atual.
 2. **Colete equipado é um flag separado** (não `WEAPON_SUIT`). Sem colete, `armorvalue`
    é ignorado na absorção.
-3. **Absorção só de tiro** (`DMG_BULLET`) usa a regra nova (hitgroup + penetração). Para
-   explosão, corte e demais tipos, decidir: manter a regra antiga (percentual) ou não absorver.
+3. **DECIDIDO: só tiro conta.** Apenas `DMG_BULLET` passa pela absorção do colete (hitgroup +
+   penetração). Explosão, corte, queda e demais tipos **não** são absorvidos. Consequência:
+   o ramo `armorvalue` do `CBasePlayer::TakeDamage` (`player.cpp:395-415`) deixa de valer para
+   tipos que não sejam tiro.
 4. **`item_battery` deixa de mexer em `armorvalue`.** Passa a recarregar `m_iNVGBattery`.
    `item_armorplate` assume o papel antigo (com `w_armour.mdl`).
 5. **Migração dos pontos da tabela**: loot do hgrunt, `func_recharge`, `world_items` tipo 44,
    `impulse101.txt`, `primext.fgd`, HUD clássico (`battery.cpp`). Caixa quebrável: **acrescentar**
    `item_armorplate` ao final da lista, sem mexer no índice 1.
 
-### Pendências de decisão
-- `func_recharge`: vira carregador de placa (1 placa por N de "suco"), de energia do NVG, ou é
-  removido dos mapas?
-- Explosão e dano corpo a corpo: a placa absorve ou não?
-- Valor de `sk_battery` no `skill.cfg` de quem joga: conferir.
+### Decisões tomadas
+- **`func_recharge` não é usado no mod** (é o carregador de parede do HL). Sem migração. Como o
+  código dele soma em `armorvalue`, e o colete vai reaproveitar esse valor, **desativá-lo no
+  código** (ou removê-lo) evita que alguém o coloque num mapa por engano e gere placas.
+- **Só tiro conta** (ver regra 3).
+
+### Pendências
+- **`skill.cfg`:** o jogo o executa na inicialização (`game.cpp:1022`, `exec skill.cfg`), mas o
+  arquivo **não está no repo**. Como os valores padrão em `game.cpp` são todos 0 e o jogo
+  funciona, ele vem de outro lugar (provavelmente o `skill.cfg` do Half-Life original, por
+  herança do filesystem — **[inferência]**). Conferir em jogo: no console, digitar `skill`,
+  `sk_battery1`, `sk_battery2`, `sk_battery3`. Se for 0, o pickup atual não dá armadura.
 - `world_items` tipo 44 e mapas já feitos com `item_battery`: trocar um a um.
 
 ## Fase 3 — IA
