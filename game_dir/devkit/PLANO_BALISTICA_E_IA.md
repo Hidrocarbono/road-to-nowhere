@@ -83,8 +83,13 @@ fração mínima de dano. Aplicado em `RTN_ResolveBulletImpact()`.
 ### Penetração (consequência da classe única)
 Com uma classe só, a comparação munição × colete vira um **limiar fixo**. A variedade vem da
 **munição**: cada tipo tem `penetration` no `ammodesc.txt` (campo opcional).
-- `penetration` abaixo do limiar: a placa absorve a maior parte do dano.
-- `penetration` no limiar ou acima: a maior parte passa; a placa ainda quebra.
+- **DECIDIDO:** a placa **nunca absorve 100%**.
+  - `penetration` abaixo do limiar (tiro fraco): a placa absorve **85%** do dano.
+  - `penetration` no limiar ou acima (tiro forte): a placa absorve **35%** do dano.
+  - Em ambos os casos a placa perde durabilidade pela parte absorvida.
+  - Os dois percentuais são **estimativa de balanceamento, sem teste em jogo**: devem ser
+    cvars (`rtn_armor_absorb_weak`, `rtn_armor_absorb_strong`) para ajuste sem recompilar.
+  - Com esses valores, o dano que chega ao jogador no tronco é 15% (fraco) ou 65% (forte).
 - Só `HITGROUP_CHEST`/`HITGROUP_STOMACH` contam; cabeça e membros ignoram o colete.
 - O campo `armor_class` continua existindo no código (valor único hoje) para permitir classes
   no futuro sem refazer o sistema.
