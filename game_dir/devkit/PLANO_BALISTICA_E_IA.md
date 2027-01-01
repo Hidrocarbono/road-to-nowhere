@@ -318,6 +318,22 @@ Camadas sobre o que existe; **não** reescrever o sistema de schedules.
 squad/líder, destino, cobertura escolhida, slot de flanco e linha de visão. Sem isso, a
 validação depende só de olhar.
 
+### Decisões fechadas — patrulha e flanco (rodada atual; nada implementado)
+
+- **Patrulha liderada em formação CUNHA** (V invertido, ponta à frente): os membros seguem o líder.
+- **Só patrulha quem o mapper marcar com flag** (nova, no líder; ver pendências).
+- **Flanco em TODOS os skills.**
+- **Flanco telegrafado por rádio** (fala de carga/flanco).
+- Estado do código (auditado): squad só existe em combate; fora dele cada grunt vaga sozinho
+  (`WanderRandomly`, coleira 750 ao redor do próprio posto); vagas de engajamento (2) e granada (2)
+  em `squadmonster.h`; sem schedule de flanco (o mais próximo é `SCHED_GRUNT_ESTABLISH_LINE_OF_FIRE`).
+- **Pendências de desenho:** geometria/tolerância da cunha e colapso em corredor; origem da rota
+  (`path_corner` do mapper vs nodes aleatórios); qual bit de spawnflag usar (o próximo livre do
+  hgrunt parece ser 65536, **não verificado contra flags da base**); coleira do squad; quantos
+  flanqueadores simultâneos; fala de rádio (`HG_CHARGE` está comentada no código e o
+  `sentences.txt` não está no repo — **[inferência]** vem do jogo base, confirmar no pacote).
+- **Ordem:** `rtn_ai_debug` → patrulha em cunha → flanco. Só implementar com tudo fechado.
+
 ## Fase 4 — Diretor de spawn
 
 Sistema de mapa que decide **quem aparece, onde e quando**, em vez de tudo fixo no `.map`.
