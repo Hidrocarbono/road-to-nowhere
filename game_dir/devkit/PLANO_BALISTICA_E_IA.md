@@ -161,12 +161,15 @@ convivem e se atrapalham.
 - **Só tiro conta** (ver regra 3).
 
 ### Pendências
-- **`skill.cfg`:** o jogo o executa na inicialização (`game.cpp:1022`, `exec skill.cfg`), mas o
-  arquivo **não está no repo**. Como os valores padrão em `game.cpp` são todos 0 e o jogo
-  funciona, ele vem de outro lugar (provavelmente o `skill.cfg` do Half-Life original, por
-  herança do filesystem — **[inferência]**). Conferir em jogo: no console, digitar `skill`,
-  `sk_battery1`, `sk_battery2`, `sk_battery3`. Se for 0, o pickup atual não dá armadura.
-- `world_items` tipo 44 e mapas já feitos com `item_battery`: trocar um a um.
+- **`skill.cfg` (RESOLVIDO):** o jogo executa `skill.cfg` no início (`game.cpp:1022`); o arquivo
+  não está no repo. Conferido no console do jogo: `sk_battery1 = 15`, `sk_battery2 = 15`,
+  `sk_battery3 = 10` — são os valores do Half-Life original. Logo o `item_battery` atual **funciona**
+  e dá 15/15/10 pontos de armadura por pickup.
+- **Mapas (RESOLVIDO):** nenhum mapa usa `item_battery`. Não há migração de mapa. As únicas
+  referências são de **código/config**: `hgrunt.cpp:319`, `items.cpp:57` (`world_items` tipo 44),
+  `impulse101.txt`, `func_break.cpp:34`, `primext.fgd:2988`.
+- **Valor de recarga do NVG:** `item_battery` como energia precisa de valor próprio (o `sk_battery`
+  de 15 é pouco para uma escala 0..100 do NVG). Definir cvar/skill novo (ex.: `sk_nvg_battery`).
 
 ## Fase 3 — IA
 
