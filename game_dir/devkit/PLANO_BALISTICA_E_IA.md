@@ -140,6 +140,38 @@ Logo:
    (9 na cabeça do jogador). A calibração da placa depende de decidir se `MonsterDamage`
    será ligado (tiros mais letais e variados) ou se fica o `skill.cfg` do HL.
 
+### Ligar `MonsterDamage` ao dano dos inimigos (PROPOSTA — ainda não implementado)
+Cadeia proposta (a arma é a fonte única; a munição vem dela):
+`weapon_script` (FGD, ex. `weapon_m4`) → `WeaponScript_FindWeaponByName()` → `primary_ammo`
+(`"5.56"`) → `WeaponScript_FindAmmo()` → `MonsterDamage` (11).
+- **FGD:** um campo novo em `monster_human_grunt` com o **nome da arma de script** (texto livre;
+  `Choices` não enumera scripts dinamicamente). **Não** pôr campo de munição à parte: duplicaria
+  a informação e permitiria combinações incoerentes (arma M4 com 7.62). `weapons` (bitmask:
+  1=9mmAR, 2=HG, 4=GL, 8=shotgun) continua para granadas/escopeta (compatibilidade).
+- **Código:** `CBaseEntity::FireBullets` já aceita dano explícito (`iDamage`, `combat.cpp:1413`);
+  o ponto de troca é `hgrunt.cpp:978`. Guardar a munição resolvida em campo do grunt
+  (`DEFINE_FIELD`). **`CHGruntRepel` precisa repassar o keyvalue** ao grunt que cria
+  (`hgrunt.cpp:2709`).
+- **Efeito colateral:** no ramo de dano explícito, `RTN_ResolveBulletImpact` **sempre** toca
+  som/decal de impacto, mesmo em tiro com tracer (o ramo de fallback pulava). Mais decals/sons
+  por tiro de inimigo.
+- **Dificuldade:** `MonsterDamage` é número fixo; o `skill.cfg` dá 3/4/5 por nível. Sugestão:
+  multiplicar por `sk_9mmAR_bullet(skill) / sk_9mmAR_bullet1` (1,0 / 1,33 / 1,67) para preservar
+  a curva do HL.
+- **Impacto de balanceamento:** se o grunt sem `weapon_script` passar a usar a munição `mp5`
+  (`MonsterDamage` 8) em vez de 3, um tiro de rifle inimigo sobe ~2,7× (skill 1). Decisão:
+  **manter o `skill.cfg` para grunts sem `weapon_script`** (opt-in seguro) ou mudar o padrão.
+- **Visual:** o `hgrunt.mdl` só tem bodygroups `GUN_MP5`, `GUN_SHOTGUN`, `GUN_NONE`; arma de
+  script (M4, Parafal) apareceria como MP5 até haver bodygroup novo **[inferência: não
+  inspecionei o .mdl]**.
+- **Não é seguido pela arma de script** (continua do grunt): cadência (eventos de animação),
+  pente (`GRUNT_CLIP_SIZE` 36) e dispersão (cone 10° com falloff RTN).
+- **Loot:** hoje a munição largada segue a arma **do jogador** que matou
+  (`HGrunt_AmmoClassnameForKiller`, `hgrunt.cpp:250`). Com `weapon_script`, pode largar a
+  munição **do próprio inimigo** (estilo Tarkov); decisão de design.
+- **Penetração:** a tabela por munição passa a valer também para tiro de inimigo, resolvendo a
+  limitação de o hgrunt atirar sempre `BULLET_MONSTER_MP5`.
+
 ### Penetração (consequência da classe única)
 Com uma classe só, a comparação munição × colete vira um **limiar fixo**. A variedade vem da
 **munição**: cada tipo tem `penetration` no `ammodesc.txt` (campo opcional).
