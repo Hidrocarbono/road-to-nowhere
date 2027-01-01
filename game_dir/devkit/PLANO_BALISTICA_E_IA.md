@@ -407,8 +407,8 @@ Commit `037fb76` (só sintaxe checada com `g++ -fsyntax-only`; build completo pe
 
 - **Jogador** (`client/render/gl_scene.cpp`, `R_SetupPlayerFlashlight`): antes cone 35°, +até 30° perto
   de parede, intensidade 1.4, alcance 700, tudo fixo. Agora cvars `FCVAR_ARCHIVE`:
-  `rtn_flashlight_fov` (padrão **50**), `rtn_flashlight_fov_close` (**30**),
-  `rtn_flashlight_intensity` (**2.2**). Para o comportamento antigo: 35 / 30 / 1.4. FOV total
+  `rtn_flashlight_fov` (padrão **60**), `rtn_flashlight_fov_close` (**30**),
+  `rtn_flashlight_intensity` (**5.5**) — valores calibrados em jogo pelo dono (eram 50 / 2.2 no 1º commit). Para o comportamento antigo: 35 / 30 / 1.4. FOV total
   limitado a 120°. Só vale para o jogador local; alcance não mudou.
 - **Grunt** (`server/monsters/hgrunt.cpp`, `InitFlashlight`): era `CBaseEntity::Create("env_dynlight")`,
   que roda o `Spawn()` da luz **antes** dos campos serem setados → `scale` 0 = **omni**, e
