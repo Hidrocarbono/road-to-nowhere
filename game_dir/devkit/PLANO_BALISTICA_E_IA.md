@@ -339,6 +339,36 @@ Sistema de mapa que decide **quem aparece, onde e quando**, em vez de tudo fixo 
 - **Áudio por ambiente:** avaliar o DSP/`room_type` que o engine já tem **[inferência: não
   verificado o que o mod usa hoje]**.
 
+## Hora do dia e sombras dinâmicas (AUDITADO — o renderer JÁ tem isso)
+
+**Correção importante:** o CLAUDE.md afirma que "ciclo de dia/noite real NÃO existe". Isso está
+**desatualizado**: o renderer do PrimeXT (`client/render/gl_backend.cpp:221-343`) já implementa
+um **sol em tempo real dirigido por hora**, desligado por padrão.
+
+| Peça | Onde / como |
+|---|---|
+| Liga | `r_sun_allowed 1` (padrão **0**, e não está no `rtn.cfg`) |
+| Hora | `r_sun_daytime` (0..24; padrão 12; `FCVAR_CLIENTDLL`) |
+| Posição do sol | calculada por hora (`gl_backend.cpp:297-310`); eixo de órbita **fixo** no código **[inferência: sem ajuste por mapa]** |
+| Cor/intensidade | `GL_ComputeSunParams`: avermelha perto do horizonte; ambiente cai a ~0,0025 à noite |
+| Sombra | `LIGHT_DIRECTIONAL` com **PSSM** (cascatas): `gl_sun_shadows`, `r_pssm_split_weight`, `gl_shadowmap_size` (1024). Sem sombra de sol com o sol abaixo do horizonte (`gl_shadows.cpp:666`) |
+| Sol "baked" | o compilador grava a `light_environment` no lightstyle `LS_SKY` (0x14, `common/bspfile.h:64`); com o sol em tempo real ligado o renderer **descarta** esse estilo (`R_UseSkyLightstyle`, `gl_dlight.cpp:167`) e põe o sol dinâmico no lugar |
+| Requisito | o mundo precisa ter skybox (`WORLD_HAS_SKYBOX`) |
+| Também já existe | sombras de luzes spot/omni (shadowmaps) e da lanterna |
+
+**O que falta (a "ponte"):** nada no código ou no `rtn.cfg` escreve `r_sun_daytime`. O relógio do
+mapa (`env_time`, `GLOBAL_TIME`) existe só no servidor e só dispara alvos. Ligar os dois é:
+servidor envia a hora (mensagem de usuário, ex. a cada minuto de jogo) → cliente grava em
+`r_sun_daytime`. Teste manual imediato: `r_sun_allowed 1` e `r_sun_daytime 18` no console.
+
+**Limites (inferência, a confirmar em jogo):**
+- O sol direto vira dinâmico; a **luz indireta** (bounce, luzes internas) continua baked.
+- O mapa precisa ter sido compilado com a `light_environment` em `LS_SKY`.
+- O skybox pintado é estático (6 faces): precisa de troca por hora ou tint; o fog do `worldspawn` também é fixo.
+- Com o sol ligado, o código imprime "Day Time / Sun Ambient / Ambient Factor" na tela
+  (`Con_NPrintf`, `gl_backend.cpp:314-316`): deve ir para trás de cvar de debug.
+- À noite o ambiente fica quase preto: combina com NVG e lanterna, mas exige ajuste de exposição.
+
 ## Árvores: modelos → impostores? (avaliação, não decisão)
 
 - A grama **não é sprite**: é geometria (4 quads em cruz por "bush") gerada sobre superfícies
