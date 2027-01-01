@@ -186,9 +186,11 @@ void CHGrunt :: JustSpoke( void )
 #define SF_DYNLIGHT_DIEWITHOWNER	16
 
 // ajuste aqui (valores iniciais - calibrar em jogo)
-#define GRUNT_FLASHLIGHT_DISTANCE	700.0f	// alcance do feixe
-#define GRUNT_FLASHLIGHT_CONE		38.0f	// abertura total do cone, em graus
-#define GRUNT_FLASHLIGHT_BRIGHTNESS	"2.2"
+#define GRUNT_FLASHLIGHT_DISTANCE	900.0f	// alcance do feixe
+#define GRUNT_FLASHLIGHT_CONE		60.0f	// abertura total do cone, em graus (igual ao padrao do jogador)
+// o cliente multiplica a cor da env_dynlight por lightstyle/550 (~0.47 no estilo 0),
+// entao o valor nominal precisa ser ~2x o da lanterna do jogador (5.5) pra render igual
+#define GRUNT_FLASHLIGHT_BRIGHTNESS	"11.0"
 
 void CHGrunt :: InitFlashlight( void )
 {
