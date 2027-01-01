@@ -63,6 +63,23 @@ fração mínima de dano. Aplicado em `RTN_ResolveBulletImpact()`.
 - O hgrunt hoje larga `item_battery` (`hgrunt.cpp:319`); passa a largar `item_armorplate`
   (e, se fizer sentido, `item_battery` ocasional).
 
+### Decisões fechadas (rodada atual)
+- **Colete sem placa protege 0%.** Colete equipado mas sem placa = sem proteção.
+- **Inimigos SEM colete na primeira versão** (testar o sistema só do lado do jogador).
+- **OBJETIVO DECLARADO: os inimigos também usarão colete e placas.** Não é opcional no
+  roteiro; só fica para a etapa seguinte. Consequências a prever já no desenho:
+  - A lógica de absorção precisa viver em função reutilizável (não presa a `CBasePlayer`),
+    para o `CBaseMonster` chamar depois com o mesmo código. Hoje o dano de monstro
+    (`combat.cpp:884`) não tem armadura; o ponto de entrada futuro é o `TraceAttack` do monstro.
+  - O estado do colete do monstro (tem colete, nº de placas) deve ser campo salvo
+    (`DEFINE_FIELD`), definido por keyvalue no mapa ou sorteio no spawn.
+  - O **loot** muda: placa como drop do inimigo morto com colete (ver `hgrunt.cpp:319`).
+  - **Efeito visual no inimigo** (faísca/`TE_ARMOR_RICOCHET`, som de impacto em placa),
+    para o jogador perceber que o tiro foi absorvido; `TE_ARMOR_RICOCHET` já existe
+    (`util.cpp:2147`).
+  - Balanceamento: inimigo com colete exige munição mais forte do jogador; ajustar a
+    tabela de penetração olhando os dois lados.
+
 ### Penetração (consequência da classe única)
 Com uma classe só, a comparação munição × colete vira um **limiar fixo**. A variedade vem da
 **munição**: cada tipo tem `penetration` no `ammodesc.txt` (campo opcional).
