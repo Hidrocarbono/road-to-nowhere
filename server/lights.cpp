@@ -555,6 +555,7 @@ void CTriggerLightstyle::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE
 #define SF_DYNLIGHT_NOSHADOW		2
 #define SF_DYNLIGHT_NOBUMP		4
 #define SF_DYNLIGHT_FLARE		8
+#define SF_DYNLIGHT_DIEWITHOWNER	16	// RTN: some quando o dono (pev->owner) morre ou some - so vale para spot (usa o PVSThink). Interno, nao exposto no FGD
 
 class CDynamicLight : public CPointEntity
 {
@@ -796,6 +797,25 @@ void CDynamicLight::CineThink(void)
 
 void CDynamicLight::PVSThink(void)
 {
+	// RTN: rede de seguranca pra luz presa a um monstro (ex.: lanterna do
+	// grunt). O dono ja apaga a luz no proprio Killed(); isto cobre os
+	// caminhos de morte/remocao que nao passam por la (trigger_kill, remocao
+	// direta, etc.) pra luz nunca ficar flutuando sozinha no mapa.
+	if( FBitSet( pev->spawnflags, SF_DYNLIGHT_DIEWITHOWNER ))
+	{
+		CBaseEntity *pOwner = pev->owner ? CBaseEntity::Instance( pev->owner ) : NULL;
+
+		if( !pOwner || FBitSet( pOwner->pev->flags, FL_KILLME ) || pOwner->pev->deadflag != DEAD_NO )
+		{
+			// o ponto auxiliar de PVS (info_target) e criado no Spawn e nao
+			// some junto com a luz - remove os dois
+			if( pev->enemy )
+				UTIL_Remove( CBaseEntity::Instance( pev->enemy ));
+			UTIL_Remove( this );
+			return;
+		}
+	}
+
 	UpdatePVSPoint();
 	UpdateState();
 

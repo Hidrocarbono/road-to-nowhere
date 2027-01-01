@@ -218,6 +218,7 @@ public:
 
 	// lanterna anexada ao cano da arma (attachment 0), ver SF_GRUNT_HAS_FLASHLIGHT
 	void InitFlashlight( void );
+	void RemoveFlashlight( void );
 
 	CUSTOM_SCHEDULES;
 	DECLARE_DATADESC();
