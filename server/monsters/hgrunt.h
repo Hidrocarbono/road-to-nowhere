@@ -201,6 +201,13 @@ public:
 	// morte; o resto (bateria/painkiller/stimulant) é fixo por peso.
 	void DropRandomLoot( entvars_t *pevAttacker );
 
+	// RTN: arma de script do inimigo (FGD "weapon_script", ex. "weapon_m4").
+	// O dano do tiro e a municao largada no loot vem da munição primaria
+	// dessa arma (ammodesc.txt: MonsterDamage). Vazio = comportamento antigo
+	// (dano do skill.cfg). Ver game_dir/devkit/PLANO_BALISTICA_E_IA.md.
+	void KeyValue( KeyValueData *pkvd );
+	void SetScriptWeapon( string_t iszWeapon );
+
 	int IRelationship ( CBaseEntity *pTarget );
 
 	BOOL FOkToSpeak( void );
@@ -241,6 +248,10 @@ public:
 	float	m_flNextWanderTime; // cooldown do WanderRandomly() — tanto pra esperar parado quanto pra tentar de novo se falhou
 
 	Vector	m_vecPostOrigin; // posição de spawn, capturada uma vez no Spawn() - centro da coleira (ver HGRUNT_LEASH_RADIUS/IsPastLeash)
+
+	string_t m_iszWeaponScript;	// FGD "weapon_script" (nome do script da arma)
+	string_t m_iszScriptAmmo;	// nome da municao primaria resolvida (p/ loot); vazio = sem script
+	int	m_iScriptDamage;	// MonsterDamage da municao resolvida (0 = usa o skill.cfg)
 
 	static const char *pGruntSentences[];
 };
@@ -285,5 +296,8 @@ public:
 	void Spawn( void );
 	void Precache( void );
 	void Use ( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
+	void KeyValue( KeyValueData *pkvd );	// RTN: "weapon_script", repassado ao grunt criado
+	DECLARE_DATADESC();
 	int m_iSpriteTexture;	// Don't save, precache
+	string_t m_iszWeaponScript;
 };

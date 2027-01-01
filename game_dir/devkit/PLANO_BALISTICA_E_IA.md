@@ -140,7 +140,20 @@ Logo:
    (9 na cabeça do jogador). A calibração da placa depende de decidir se `MonsterDamage`
    será ligado (tiros mais letais e variados) ou se fica o `skill.cfg` do HL.
 
-### Ligar `MonsterDamage` ao dano dos inimigos (PROPOSTA — ainda não implementado)
+### Ligar `MonsterDamage` ao dano dos inimigos (IMPLEMENTADO — compila, NÃO testado em jogo)
+**Decisões do dono do projeto:** (1) grunt **sem** `weapon_script` mantém o dano do `skill.cfg`
+(opt-in); (2) escala de dificuldade pela razão do `sk_9mmAR_bullet` (1,0 / 1,33 / 1,67);
+(3) o **loot de munição é a munição do próprio hgrunt** (com `weapon_script`; sem ele, segue a
+arma do jogador como antes).
+**Onde está:** `server/monsters/hgrunt.cpp/.h` (`KeyValue`, `SetScriptWeapon`,
+`HGrunt_AmmoClassnameForAmmoType`, tiro em `hgrunt.cpp` perto do `FireBullets`, `CHGruntRepel`
+repassa o campo) e `game_dir/primext.fgd` (`weapon_script` em `monster_human_grunt` e
+`monster_grunt_repel`). Só o **tiro de rifle** usa o script; a escopeta continua igual.
+**Como testar:** pôr `weapon_script` = `weapon_m4` (ou outro `weapon_*.txt`) em um grunt; o dano
+por tiro no skill 1 deve ser o `MonsterDamage` da munição (5.56 = 11); ao morrer (30% de chance
+de loot, sorteio de munição) deve largar o pickup daquela munição. Sem o campo, nada muda.
+
+**Proposta original (mantida como contexto):**
 Cadeia proposta (a arma é a fonte única; a munição vem dela):
 `weapon_script` (FGD, ex. `weapon_m4`) → `WeaponScript_FindWeaponByName()` → `primary_ammo`
 (`"5.56"`) → `WeaponScript_FindAmmo()` → `MonsterDamage` (11).

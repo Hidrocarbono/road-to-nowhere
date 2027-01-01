@@ -31,6 +31,7 @@
 #include "env_beam.h"
 #include "nodes.h"
 #include "player.h"
+#include "weaponscript.h"
 
 LINK_ENTITY_TO_CLASS( monster_human_grunt, CHGrunt );
 
@@ -48,6 +49,9 @@ BEGIN_DATADESC( CHGrunt )
 	DEFINE_FIELD( m_hFlashlight, FIELD_EHANDLE ),
 	DEFINE_FIELD( m_flNextWanderTime, FIELD_TIME ),
 	DEFINE_FIELD( m_vecPostOrigin, FIELD_POSITION_VECTOR ),
+	DEFINE_FIELD( m_iszWeaponScript, FIELD_STRING ),
+	DEFINE_FIELD( m_iszScriptAmmo, FIELD_STRING ),
+	DEFINE_FIELD( m_iScriptDamage, FIELD_INTEGER ),
 //	DEFINE_FIELD( m_iLastFireCheckResult, FIELD_INTEGER ), // não salva, é recalculado a cada CheckRangeAttack1
 END_DATADESC()
 
@@ -290,6 +294,66 @@ static const char *HGrunt_AmmoClassnameForKiller( entvars_t *pevAttacker )
 }
 
 //=========================================================
+// RTN: arma de script do inimigo. KeyValue "weapon_script" + resolucao
+// arma -> municao primaria -> MonsterDamage (ammodesc.txt).
+//=========================================================
+void CHGrunt :: KeyValue( KeyValueData *pkvd )
+{
+	if ( FStrEq( pkvd->szKeyName, "weapon_script" ) )
+	{
+		m_iszWeaponScript = ALLOC_STRING( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else
+		BaseClass::KeyValue( pkvd );
+}
+
+void CHGrunt :: SetScriptWeapon( string_t iszWeapon )
+{
+	m_iszWeaponScript = iszWeapon;
+	m_iszScriptAmmo = iStringNull;
+	m_iScriptDamage = 0;
+
+	if ( FStringNull( iszWeapon ) || !STRING( iszWeapon )[0] )
+		return;
+
+	weaponinfo_t *pWeapon = WeaponScript_FindWeaponByName( STRING( iszWeapon ) );
+	if ( !pWeapon )
+	{
+		ALERT( at_console, "monster_human_grunt: weapon_script \"%s\" nao encontrado, usando dano do skill.cfg\n", STRING( iszWeapon ) );
+		return;
+	}
+
+	ammoinfo_t *pAmmo = WeaponScript_FindAmmo( pWeapon->primary_ammo );
+	if ( !pAmmo || pAmmo->MonsterDamage <= 0 )
+	{
+		ALERT( at_console, "monster_human_grunt: arma \"%s\" sem municao/MonsterDamage valido (\"%s\"), usando dano do skill.cfg\n", STRING( iszWeapon ), pWeapon->primary_ammo );
+		return;
+	}
+
+	m_iszScriptAmmo = ALLOC_STRING( pAmmo->name );
+	m_iScriptDamage = pAmmo->MonsterDamage;
+}
+
+// Pickup de municao (ammodesc.txt) que entrega o tipo dado; entre varios
+// (ex.: ammo_m16 e ammo_m16box) prefere o de menor quantidade.
+static const char *HGrunt_AmmoClassnameForAmmoType( const char *pszAmmoType )
+{
+	const ammopickup_t *pBest = NULL;
+
+	for ( int i = 0; i < gNumAmmoPickups; i++ )
+	{
+		if ( stricmp( gAmmoPickups[i].type, pszAmmoType ) )
+			continue;
+
+		if ( !pBest || gAmmoPickups[i].count < pBest->count )
+			pBest = &gAmmoPickups[i];
+	}
+
+	return pBest ? pBest->classname : NULL;
+}
+
+//=========================================================
 // DropRandomLoot - solta um item aleatório no chão quando o grunt morre
 // (30% de chance, só chamado em morte normal - ver Killed()).
 //=========================================================
@@ -313,7 +377,14 @@ void CHGrunt :: DropRandomLoot( entvars_t *pevAttacker )
 	switch ( iLootType )
 	{
 	case HGRUNT_LOOT_AMMO:
-		pszClassname = HGrunt_AmmoClassnameForKiller( pevAttacker );
+		// RTN: com weapon_script, larga a municao DO PROPRIO inimigo (estilo
+		// Tarkov); sem script (ou sem pickup p/ o tipo), cai no comportamento
+		// antigo: municao da arma do jogador que o matou.
+		pszClassname = NULL;
+		if ( !FStringNull( m_iszScriptAmmo ) )
+			pszClassname = HGrunt_AmmoClassnameForAmmoType( STRING( m_iszScriptAmmo ) );
+		if ( !pszClassname )
+			pszClassname = HGrunt_AmmoClassnameForKiller( pevAttacker );
 		break;
 	case HGRUNT_LOOT_BATTERY:
 		pszClassname = "item_battery";
@@ -975,7 +1046,21 @@ void CHGrunt :: Shoot ( void )
 		vecConeSpread = vecConeSpread * ( 1.0f + t );	// ate 2x o cone no limite do alcance
 	}
 
-	FireBullets(1, vecShootOrigin, vecShootDir, vecConeSpread, 2048, BULLET_MONSTER_MP5 ); // shoot +-5 degrees (perto; alarga a distancia, ver RTN_ACCURACY_FALLOFF_*)
+	// RTN: com weapon_script, o dano vem do MonsterDamage da municao da arma,
+	// escalado pela dificuldade com a MESMA razao do skill.cfg do HL
+	// (sk_9mmAR_bullet do nivel atual / do nivel 1 = 1.0 / 1.33 / 1.67).
+	// Sem weapon_script (iDamage 0): dano do skill.cfg, como sempre foi.
+	int iScriptDamage = 0;
+	if ( m_iScriptDamage > 0 )
+	{
+		float flBase = CVAR_GET_FLOAT( "sk_9mmAR_bullet1" );
+		float flScale = ( flBase > 0.0f ) ? ( gSkillData.monDmgMP5 / flBase ) : 1.0f;
+		iScriptDamage = (int)( m_iScriptDamage * flScale + 0.5f );
+		if ( iScriptDamage < 1 )
+			iScriptDamage = 1;
+	}
+
+	FireBullets(1, vecShootOrigin, vecShootDir, vecConeSpread, 2048, BULLET_MONSTER_MP5, 4, iScriptDamage ); // shoot +-5 degrees (perto; alarga a distancia, ver RTN_ACCURACY_FALLOFF_*)
 
 	pev->effects |= EF_MUZZLEFLASH;
 	
@@ -1170,6 +1255,9 @@ void CHGrunt :: Spawn()
 	m_fFirstEncounter	= TRUE;// this is true when the grunt spawns, because he hasn't encountered an enemy yet.
 
 	m_HackedGunPos = Vector ( 0, 0, 55 );
+
+	// RTN: resolve arma de script -> municao -> MonsterDamage (no-op sem weapon_script)
+	SetScriptWeapon( m_iszWeaponScript );
 
 	if (!m_bHaveWeapons)
 	{
@@ -2685,6 +2773,21 @@ Schedule_t* CHGrunt :: GetScheduleOfType ( int Type )
 
 LINK_ENTITY_TO_CLASS( monster_grunt_repel, CHGruntRepel );
 
+BEGIN_DATADESC( CHGruntRepel )
+	DEFINE_FIELD( m_iszWeaponScript, FIELD_STRING ),
+END_DATADESC()
+
+void CHGruntRepel::KeyValue( KeyValueData *pkvd )
+{
+	if ( FStrEq( pkvd->szKeyName, "weapon_script" ) )
+	{
+		m_iszWeaponScript = ALLOC_STRING( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else
+		BaseClass::KeyValue( pkvd );
+}
+
 void CHGruntRepel::Spawn( void )
 {
 	Precache( );
@@ -2708,6 +2811,10 @@ void CHGruntRepel::Use ( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE
 
 	CBaseEntity *pEntity = Create( "monster_human_grunt", GetAbsOrigin(), GetAbsAngles() );
 	CBaseMonster *pGrunt = pEntity->MyMonsterPointer( );
+	// RTN: repassa a arma de script do repel ao grunt criado
+	CHGrunt *pScriptGrunt = dynamic_cast<CHGrunt *>( pEntity );
+	if ( pScriptGrunt && !FStringNull( m_iszWeaponScript ) )
+		pScriptGrunt->SetScriptWeapon( m_iszWeaponScript );
 	pGrunt->pev->movetype = MOVETYPE_FLY;
 	pGrunt->SetAbsVelocity( Vector( 0, 0, RANDOM_FLOAT( -196, -128 ) ));
 	pGrunt->SetActivity( ACT_GLIDE );

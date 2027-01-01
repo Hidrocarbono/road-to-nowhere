@@ -3403,7 +3403,10 @@
 	]
 ]
 @PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio() = monster_gman : "G-Man" []
-@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio() = monster_grunt_repel : "Human Grunt (Repel)" []
+@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio() = monster_grunt_repel : "Human Grunt (Repel)"
+[
+	weapon_script(string) : "Script weapon (enemy ammo/damage)" : "" : "Nome do script em game_dir/scripts/weapons (ex.: weapon_m4). Vazio = dano do skill.cfg. Repassado ao grunt criado."
+]
 @PointClass base(Weapon, Reflection, Targetx, RenderFields, Sequence) studio("models/w_grenade.mdl") = monster_handgrenade : "Live Handgrenade" []
 @PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 36) studio() = monster_headcrab : "Head Crab" []
 @PointClass base(Reflection, Appearflags, RenderFields, Angles, Sequence) size(-16 -16 0, 16 16 72) = monster_hevsuit_dead : "Dead HEV Suit" 
@@ -3459,6 +3462,7 @@
 		32768 : "No Use Radio" : 0
 	]
 	netname(string) : "Squad Name"
+	weapon_script(string) : "Script weapon (enemy ammo/damage)" : "" : "Nome do script em game_dir/scripts/weapons (ex.: weapon_m4). A municao primaria da arma define o dano do tiro (MonsterDamage, escalado pela dificuldade) e o loot. Vazio = dano do skill.cfg (comportamento antigo)."
 	weapons(Choices) : "Weapons" : 1 =
 	[
 		1 : "9mmAR"
