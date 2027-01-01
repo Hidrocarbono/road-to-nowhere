@@ -227,6 +227,11 @@ void CHGrunt :: InitFlashlight( void )
 		pLight->Use( this, this, USE_OFF, 0 ); // nasce desligada
 
 	m_hFlashlight = pLight;
+
+	// diagnostico (console): ajuda a rastrear sumico de grunt/luz em mapa novo
+	ALERT( at_console, "InitFlashlight: grunt ent %d \"%s\" em %.0f %.0f %.0f (flags %d) -> luz ent %d\n",
+		ENTINDEX( edict() ), STRING( pev->targetname ), pev->origin.x, pev->origin.y, pev->origin.z,
+		pev->spawnflags, ENTINDEX( pLight->edict() ));
 }
 
 //=========================================================
@@ -238,6 +243,9 @@ void CHGrunt :: RemoveFlashlight( void )
 		return;
 
 	CBaseEntity *pLight = m_hFlashlight;
+
+	ALERT( at_console, "RemoveFlashlight: grunt ent %d \"%s\" (luz ent %d)\n",
+		ENTINDEX( edict() ), STRING( pev->targetname ), ENTINDEX( pLight->edict() ));
 
 	// o ponto auxiliar de PVS do spot (info_target criado no Spawn da luz)
 	// nao some junto com ela
