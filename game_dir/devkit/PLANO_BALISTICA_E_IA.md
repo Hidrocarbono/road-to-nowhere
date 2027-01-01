@@ -80,6 +80,22 @@ fração mínima de dano. Aplicado em `RTN_ResolveBulletImpact()`.
   - Balanceamento: inimigo com colete exige munição mais forte do jogador; ajustar a
     tabela de penetração olhando os dois lados.
 
+- **DECIDIDO: cabeça vira o ponto fraco.** O colete cobre só tronco (`HITGROUP_CHEST` e
+  `HITGROUP_STOMACH`); cabeça e membros ignoram a placa. Vale para o jogador e, depois, para os
+  inimigos com colete.
+  - **Já existe no hgrunt** (`hgrunt.cpp:733-765`): o tiro na cabeça é **letal de primeira**
+    (`flDamage = health + 1`), e há um **capacete** (hitgroup 11) que absorve 20 de dano fixo e
+    faz ricochete se zerar o tiro. Ou seja, o inimigo **já tem** "armadura de cabeça" e "cabeça
+    como ponto fraco" — o colete só acrescenta a proteção do tronco. Ao dar colete ao inimigo,
+    **manter** a regra do headshot letal e do capacete.
+  - **Multiplicadores por região** vêm do `skill.cfg`: `sk_player_head/chest/stomach/arm/leg` e
+    `sk_monster_head/chest/...` (`gamerules.cpp:308-316`), aplicados **antes** da absorção do
+    colete. A ordem de aplicação precisa ser fixada na implementação: hitgroup multiplica o dano,
+    depois o colete absorve 85% ou 35% do resultado.
+  - **Risco de esponja:** com o headshot já letal, o risco de o inimigo parecer "esponja" é
+    baixo; mira alta resolve. O risco inverso é o jogador achar o colete do inimigo irrelevante
+    se sempre mirar na cabeça — a IA deve dar motivos para não expor a cabeça (cobertura, Fase 3).
+
 ### Penetração (consequência da classe única)
 Com uma classe só, a comparação munição × colete vira um **limiar fixo**. A variedade vem da
 **munição**: cada tipo tem `penetration` no `ammodesc.txt` (campo opcional).
