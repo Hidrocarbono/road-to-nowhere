@@ -168,29 +168,85 @@ void CHGrunt :: JustSpoke( void )
 }
 
 //=========================================================
-// InitFlashlight - cria a lanterna (env_dynlight) anexada ao
-// cano da arma, se o mapper marcou SF_GRUNT_HAS_FLASHLIGHT.
+// InitFlashlight - cria a lanterna (env_dynlight) do grunt, se o
+// mapper marcou SF_GRUNT_HAS_FLASHLIGHT.
+//
+// RTN: antes a luz nascia OMNIDIRECIONAL e gigante. CBaseEntity::Create()
+// roda o Spawn() da luz ANTES de qualquer campo poder ser setado, e o
+// Spawn() e quem decide o formato: 'scale' 0 = omni, e 'renderamt' (que ele
+// divide por 8) entrava como 200 ja depois da divisao, virando raio de
+// 1600 no cliente, com sombra, por grunt. Agora os campos sao setados ANTES
+// do DispatchSpawn(): e um spot (cone), sem sombra, com alcance proprio.
+// A posicao/direcao vem do cliente (MOVETYPE_FOLLOW no grunt), a cada frame,
+// e nao mais de um UTIL_SetOrigin a cada pensamento da IA.
 //=========================================================
+// espelho dos flags de lights.cpp (CDynamicLight) - manter iguais
+#define SF_DYNLIGHT_NOSHADOW		2
+#define SF_DYNLIGHT_FLARE		8
+#define SF_DYNLIGHT_DIEWITHOWNER	16
+
+// ajuste aqui (valores iniciais - calibrar em jogo)
+#define GRUNT_FLASHLIGHT_DISTANCE	700.0f	// alcance do feixe
+#define GRUNT_FLASHLIGHT_CONE		38.0f	// abertura total do cone, em graus
+#define GRUNT_FLASHLIGHT_BRIGHTNESS	"2.2"
+
 void CHGrunt :: InitFlashlight( void )
 {
 	if ( !FBitSet( pev->spawnflags, SF_GRUNT_HAS_FLASHLIGHT ) )
 		return;
 
-	Vector vecGunPos, vecGunAngles;
-	GetAttachment( 0, vecGunPos, vecGunAngles );
-
-	CBaseEntity *pLight = CBaseEntity::Create( "env_dynlight", vecGunPos, vecGunAngles, edict() );
+	CBaseEntity *pLight = CreateEntityByName( "env_dynlight" );
 	if ( !pLight )
 		return;
 
+	pLight->pev->owner = edict();
+	pLight->SetAbsOrigin( pev->origin );
+	pLight->SetAbsAngles( Vector( 0, pev->angles.y, 0 ) );
 	pLight->pev->rendercolor = Vector( 255, 235, 190 ); // tom quente de lanterna
-	pLight->pev->renderamt = 200; // brilho (a entidade já divide isso por 8 internamente)
-	pLight->pev->effects |= EF_LENSFLARE; // sprite/reflexo na origem, pra vender que a luz sai dali
+	pLight->pev->renderamt = GRUNT_FLASHLIGHT_DISTANCE; // o Spawn() divide por 8, o cliente multiplica de volta
+	pLight->pev->scale = GRUNT_FLASHLIGHT_CONE;	    // > 0 = spot
+	pLight->pev->spawnflags |= SF_DYNLIGHT_NOSHADOW | SF_DYNLIGHT_FLARE | SF_DYNLIGHT_DIEWITHOWNER;
+
+	KeyValueData kvd;
+	kvd.szClassName = "env_dynlight";
+	kvd.szKeyName = "brightness";
+	kvd.szValue = GRUNT_FLASHLIGHT_BRIGHTNESS;
+	kvd.fHandled = FALSE;
+	pLight->KeyValue( &kvd );
+
+	DispatchSpawn( pLight->edict() );
+
+	// depois do Spawn (que zera o movetype): segue o grunt. No cliente a luz
+	// sai da posicao dele (altura dos olhos) e aponta pra onde ele olha.
+	pLight->pev->movetype = MOVETYPE_FOLLOW;
+	pLight->pev->aiment = edict();
 
 	if ( !FBitSet( pev->spawnflags, SF_GRUNT_FLASHLIGHT_ON ) )
 		pLight->Use( this, this, USE_OFF, 0 ); // nasce desligada
 
 	m_hFlashlight = pLight;
+}
+
+//=========================================================
+// RemoveFlashlight - apaga a lanterna de vez (morte/remocao).
+//=========================================================
+void CHGrunt :: RemoveFlashlight( void )
+{
+	if ( m_hFlashlight == NULL )
+		return;
+
+	CBaseEntity *pLight = m_hFlashlight;
+
+	// o ponto auxiliar de PVS do spot (info_target criado no Spawn da luz)
+	// nao some junto com ela
+	if ( pLight->pev->enemy )
+		UTIL_Remove( CBaseEntity::Instance( pLight->pev->enemy ));
+
+	// EF_NODRAW some com a luz no cliente ja no proximo pacote, sem
+	// esperar a entidade ser liberada
+	pLight->pev->effects |= EF_NODRAW;
+	UTIL_Remove( pLight );
+	m_hFlashlight = NULL;
 }
 
 //=========================================================
@@ -345,11 +401,7 @@ void CHGrunt :: DropRandomLoot( entvars_t *pevAttacker )
 //=========================================================
 void CHGrunt :: Killed( entvars_t *pevAttacker, int iGib )
 {
-	if ( m_hFlashlight != NULL )
-	{
-		UTIL_Remove( m_hFlashlight );
-		m_hFlashlight = NULL;
-	}
+	RemoveFlashlight();
 
 	// RTN: loot só em morte "normal" - explosão (GIB_ALWAYS, granada/RPG)
 	// não deixa nada pra trás, por decisão do usuário. Chamado ANTES do
@@ -369,10 +421,10 @@ void CHGrunt :: PrescheduleThink ( void )
 {
 	if ( m_hFlashlight != NULL )
 	{
-		Vector vecGunPos, vecGunAngles;
-		GetAttachment( 0, vecGunPos, vecGunAngles );
-		UTIL_SetOrigin( m_hFlashlight, vecGunPos );
-		m_hFlashlight->pev->angles = vecGunAngles;
+		// posicao: o cliente segue o grunt (MOVETYPE_FOLLOW). Aqui so o
+		// angulo do lado do servidor, que a luz usa pra posicionar o ponto
+		// auxiliar de PVS do feixe.
+		m_hFlashlight->pev->angles = Vector( 0, pev->angles.y, 0 );
 	}
 
 	if ( InSquad() && m_hEnemy != NULL )

@@ -108,6 +108,9 @@ cvar_t *r_hand;
 cvar_t *r_sunshadows;
 cvar_t *r_sun_allowed;
 cvar_t *r_sun_daytime;
+cvar_t *rtn_flashlight_fov;
+cvar_t *rtn_flashlight_fov_close;
+cvar_t *rtn_flashlight_intensity;
 cvar_t *r_shadow_split_weight;
 cvar_t *r_wireframe;
 cvar_t *r_lightstyles;
@@ -200,6 +203,11 @@ void R_InitializeConVars()
 	r_sunshadows = CVAR_REGISTER("gl_sun_shadows", "1", FCVAR_ARCHIVE);
 	r_sun_allowed = CVAR_REGISTER("r_sun_allowed", "0", FCVAR_ARCHIVE);
 	r_sun_daytime = CVAR_REGISTER("r_sun_daytime", "12", FCVAR_CLIENTDLL);
+	// RTN: lanterna do jogador (antes fixo no codigo: cone 35, +30 perto de
+	// parede, intensidade 1.4). Valor 35 / 30 / 1.4 = comportamento antigo.
+	rtn_flashlight_fov = CVAR_REGISTER("rtn_flashlight_fov", "50", FCVAR_ARCHIVE);
+	rtn_flashlight_fov_close = CVAR_REGISTER("rtn_flashlight_fov_close", "30", FCVAR_ARCHIVE);
+	rtn_flashlight_intensity = CVAR_REGISTER("rtn_flashlight_intensity", "2.2", FCVAR_ARCHIVE);
 	r_renderplayershadow = CVAR_REGISTER("r_renderplayershadow", "1", FCVAR_ARCHIVE);
 	r_shadowmap_size = CVAR_REGISTER("gl_shadowmap_size", "1024", FCVAR_ARCHIVE);
 	r_occlusion_culling = CVAR_REGISTER("r_occlusion_culling", "0", FCVAR_ARCHIVE);

@@ -409,9 +409,17 @@ static void R_SetupPlayerFlashlight(cl_entity_t *ent)
 	gEngfuncs.pEventAPI->EV_SetTraceHull(2);
 	gEngfuncs.pEventAPI->EV_PlayerTrace(origin, vecEnd, 0, -1, &ptr);
 
+	// RTN: cone/brilho ajustaveis so para a lanterna do jogador local; as
+	// demais (outros jogadores) mantem os valores antigos. A lanterna dos
+	// inimigos e outra coisa (env_dynlight do servidor), nao passa por aqui.
+	const bool isLocal = UTIL_IsLocal(ent->index);
+	const float baseFov = isLocal && rtn_flashlight_fov ? bound(10.0f, rtn_flashlight_fov->value, 90.0f) : 35.0f;
+	const float closeFov = isLocal && rtn_flashlight_fov_close ? bound(0.0f, rtn_flashlight_fov_close->value, 60.0f) : 30.0f;
+	const float intensity = isLocal && rtn_flashlight_intensity ? bound(0.0f, rtn_flashlight_intensity->value, 10.0f) : 1.4f;
+
 	float addideal = 0.0f;
 	if (ptr.fraction < 1.0f) {
-		addideal = (1.0f - ptr.fraction) * 30.0f;
+		addideal = (1.0f - ptr.fraction) * closeFov;
 	}
 
 	float &add = cached_smooth_values[ent->index];
@@ -430,12 +438,13 @@ static void R_SetupPlayerFlashlight(cl_entity_t *ent)
 	}
 
 	CDynLight *flashlight = CL_AllocDlight(FLASHLIGHT_KEY - ent->index);
-	R_SetupLightParams(flashlight, origin, angles, 700.0f, 35.0f + add, LIGHT_SPOT);
+	// o FOV total do projetor nao passa de 120 graus (frustum do spot)
+	R_SetupLightParams(flashlight, origin, angles, 700.0f, Q_min(baseFov + add, 120.0f), LIGHT_SPOT);
 	R_SetupLightTexture(flashlight, tr.flashlightTexture);
 
 	flashlight->flags = DLF_PARENTENTITY_NOSHADOW;
 	flashlight->parentEntity = ent;
-	flashlight->color = Vector(1.4f, 1.4f, 1.4f); // make model dymanic lighting happy
+	flashlight->color = Vector(intensity, intensity, intensity); // make model dymanic lighting happy
 	flashlight->die = tr.time + 0.05f;
 }
 
