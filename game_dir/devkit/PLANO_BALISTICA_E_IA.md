@@ -356,6 +356,15 @@ um **sol em tempo real dirigido por hora**, desligado por padrão.
 | Requisito | o mundo precisa ter skybox (`WORLD_HAS_SKYBOX`) |
 | Também já existe | sombras de luzes spot/omni (shadowmaps) e da lanterna |
 
+**Teste em jogo (1º resultado):** `r_sun_allowed 1` deixou o capim **preto** e o console cheio de
+`light_grass not compiled`. Causa-raiz (verificada no código): `game_dir/glsl/shadow_proj.h`, ramo PCF
+(usado quando o shader não pede `SHADOW_VOGEL_DISK`, caso do `light_grass`), tinha `vec2(-1.0, 1.0, 0.0)`
+(3 argumentos num vec2) e `texture(...).;` → erro de compilação do GLSL. Corrigido (`vec3`, sem `.`);
+**não validado em GPU**. Os `unhandled uniform u_Smoothness/u_TexOffset` de `light_bmodel` são
+consequência: o bind falha e os uniforms do grass são aplicados no shader anterior.
+Também: o céu pintado não muda e o sol **não é desenhado** (só ilumina); sem disco de sol e sem troca
+de skybox por hora, a percepção é de "nada aconteceu".
+
 **O que falta (a "ponte"):** nada no código ou no `rtn.cfg` escreve `r_sun_daytime`. O relógio do
 mapa (`env_time`, `GLOBAL_TIME`) existe só no servidor e só dispara alvos. Ligar os dois é:
 servidor envia a hora (mensagem de usuário, ex. a cada minuto de jogo) → cliente grava em
