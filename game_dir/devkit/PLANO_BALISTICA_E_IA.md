@@ -110,6 +110,36 @@ fração mínima de dano. Aplicado em `RTN_ResolveBulletImpact()`.
 - O capacete é subtraído do dano **bruto** antes do multiplicador de região do `skill.cfg`.
   Ao unificar com o colete, definir se o capacete passa a ser uma "placa de cabeça".
 
+### Dano REAL dos inimigos hoje (auditado com o `skill.cfg` da pasta `valve`)
+O `skill.cfg` em uso é o do Half-Life original (enviado pelo dono do projeto; bate com
+`sk_battery` 15/15/10 medido no console). Valores por nível de dificuldade (skill 1 / 2 / 3):
+
+| Tiro | Cvar | Skill 1 | Skill 2 | Skill 3 |
+|---|---|---|---|---|
+| Rifle do hgrunt (`BULLET_MONSTER_MP5`) | `sk_9mmAR_bullet` | **3** | 4 | 5 |
+| Pistola de monstro (`BULLET_MONSTER_9MM`) | `sk_9mm_bullet` | 5 | 5 | 8 |
+| Torreta (`BULLET_MONSTER_12MM`) | `sk_12mm_bullet` | 8 | 10 | 10 |
+| Escopeta do hgrunt (por pellet; 3/5/6 pellets) | `sk_plr_buckshot` | 5 | 5 | 5 |
+
+Multiplicadores de região (iguais nos 3 níveis): **cabeça ×3**, peito/abdômen/braço/perna ×1,
+tanto para `sk_monster_*` quanto `sk_player_*`. Saúde do hgrunt: 50 / 50 / 80. Zombie: os
+`sk_zombie_head/chest/...` **não estão no `skill.cfg`**; valem os padrões de `game.cpp`
+(cabeça 2, demais 1) — sem problema.
+
+**ACHADO IMPORTANTE:** o campo `MonsterDamage` do `ammodesc.txt` é **lido e nunca usado**
+(`weaponscript.cpp:298` só faz o parse; nenhum outro código lê `.MonsterDamage`). O dano do
+tiro do hgrunt vem **só do `skill.cfg`**, não da tabela por calibre (7, 5, 8, 10, 11, 13, 14...).
+Logo:
+1. A recalibração "por energia de boca" dos valores `MonsterDamage` **não tem efeito** nos
+   inimigos hoje.
+2. O `hgrunt` sempre atira `BULLET_MONSTER_MP5` (`hgrunt.cpp:978`), sem tipo de munição por
+   inimigo. Para a penetração do colete diferenciar o tiro do inimigo, é preciso ligar o
+   `FireBullets` do monstro a um tipo de munição/penetração (ex.: por tipo de arma do grunt).
+3. Os números de durabilidade de placa discutidos antes (que assumiam 5–14 de dano por tiro de
+   monstro) **devem ser recalibrados**: no skill 1, um tiro de rifle inimigo faz 3 de dano
+   (9 na cabeça do jogador). A calibração da placa depende de decidir se `MonsterDamage`
+   será ligado (tiros mais letais e variados) ou se fica o `skill.cfg` do HL.
+
 ### Penetração (consequência da classe única)
 Com uma classe só, a comparação munição × colete vira um **limiar fixo**. A variedade vem da
 **munição**: cada tipo tem `penetration` no `ammodesc.txt` (campo opcional).
