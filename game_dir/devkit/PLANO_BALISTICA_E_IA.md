@@ -327,11 +327,30 @@ validação depende só de olhar.
 - Estado do código (auditado): squad só existe em combate; fora dele cada grunt vaga sozinho
   (`WanderRandomly`, coleira 750 ao redor do próprio posto); vagas de engajamento (2) e granada (2)
   em `squadmonster.h`; sem schedule de flanco (o mais próximo é `SCHED_GRUNT_ESTABLISH_LINE_OF_FIRE`).
-- **Pendências de desenho:** geometria/tolerância da cunha e colapso em corredor; origem da rota
-  (`path_corner` do mapper vs nodes aleatórios); qual bit de spawnflag usar (o próximo livre do
-  hgrunt parece ser 65536, **não verificado contra flags da base**); coleira do squad; quantos
-  flanqueadores simultâneos; fala de rádio (`HG_CHARGE` está comentada no código e o
-  `sentences.txt` não está no repo — **[inferência]** vem do jogo base, confirmar no pacote).
+- **Rota da patrulha:** o líder segue os `path_corner` do mapper (`target`, mecanismo existente
+  `SCHED_IDLE_WALK`); sem `target`, sorteia node perto do posto (`WanderRandomly`). **Flag nova só no
+  líder**; squad formado por `netname` (líder marcado com `SF_SQUADMONSTER_LEADER`). Membros de squad
+  em patrulha NÃO usam `WanderRandomly`.
+- **Cunha:** orientação = direção de movimento do líder. Vagas (unidades; calibrar em jogo): atrás 120 /
+  lado 100 (vagas 1 e 2), atrás 240 / lado 200 (vagas 3 e 4). Pontos validados por trace no chão e no
+  grafo; inválido → node válido mais próximo; corredor estreito vira coluna. Recalcula ~1 s; corre se a
+  mais de 250 do ponto. Líder parado → cada um olha para fora no seu setor.
+- **Som suspeito:** squad inteiro para em cunha ~6 s virado para o som, depois retoma. **Fim do
+  combate:** volta ao `path_corner` mais próximo e retoma a patrulha.
+- **Coleira em combate:** raio 1200–1500 em volta do líder (hoje 750 por posto).
+- **Flanco:** 1 flanqueador por vez, 1 cobrindo; rádio no início (fala `HG_CHARGE`).
+- **Promoção de líder (só grunts, por flag; hoje a morte do líder DISSOLVE o squad,
+  `SquadRemove`):** o próximo membro assume. Cada grunt mantém o próprio combate (`m_hEnemy`,
+  schedule), então continua engajando. Transferir o que mora no líder: máscara de vagas
+  (`m_afSquadSlots`), lista de membros, `m_vecEnemyLKP`, `m_fEnemyEluded`, visual de líder
+  (bodygroup 1 / skin 0, hack em `StartMonster`), flag de patrulha e `path_corner` atual. O tratamento
+  de "novo inimigo" do líder só roda no próximo contato.
+- **"Matilha" já existente (auditado):** só o `AlertSound` do cerberus (`e35bf26`): latido + som de
+  combate raio 512; ele NÃO é squad. Houndeye e agrunt são `CSquadMonster` clássicos (vagas; bônus de
+  dano do houndeye). Sem nenhuma formação no código; `aflock.cpp` (bando de aves) é referência possível
+  de "seguir líder" **[não lido]**.
+- **Ainda a confirmar:** pacote de sons tem `HG_CHARGE`? (`sentences.txt` não está no repo); qual bit
+  de spawnflag usar (próximo livre parece 65536, não verificado contra a classe base).
 - **Ordem:** `rtn_ai_debug` → patrulha em cunha → flanco. Só implementar com tudo fechado.
 
 ## Fase 4 — Diretor de spawn
