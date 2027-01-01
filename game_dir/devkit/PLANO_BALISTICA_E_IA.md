@@ -96,6 +96,20 @@ fração mínima de dano. Aplicado em `RTN_ResolveBulletImpact()`.
     baixo; mira alta resolve. O risco inverso é o jogador achar o colete do inimigo irrelevante
     se sempre mirar na cabeça — a IA deve dar motivos para não expor a cabeça (cobertura, Fase 3).
 
+### Dano na cabeça dos inimigos — o que o código já faz (auditado)
+| Onde | Regra |
+|---|---|
+| `CBaseMonster::TraceAttack` (`combat.cpp:1374`) | multiplica por `sk_monster_head` (valor do `skill.cfg`, ainda não conferido) |
+| `CHGrunt::TraceAttack` (`hgrunt.cpp:733`) | capacete (hitgroup 11) absorve 20 fixos; tiro na cabeça vira dano = vida+1 (**letal**), exceto ricochete de capacete |
+| `CZombie::TraceAttack` (`zombie.cpp:155`) | multiplica por `zomHead` e força dano = vida+1 (**letal**) |
+| `CBarney::TraceAttack` (`barney.cpp:570`) | capacete absorve 20; sempre trata como cabeça |
+| `CCerberus` (`cerberus.cpp:266`) | tiro na cabeça que mata troca o bodygroup (sem cabeça) |
+| `CBasePlayer::TraceAttack` (`player.cpp:319`) | multiplica por `sk_player_head` |
+- Conclusão: **nos inimigos principais (hgrunt, zombie) a cabeça já é letal de primeira**; o
+  multiplicador `sk_monster_head` só afeta monstros sem regra própria.
+- O capacete é subtraído do dano **bruto** antes do multiplicador de região do `skill.cfg`.
+  Ao unificar com o colete, definir se o capacete passa a ser uma "placa de cabeça".
+
 ### Penetração (consequência da classe única)
 Com uma classe só, a comparação munição × colete vira um **limiar fixo**. A variedade vem da
 **munição**: cada tipo tem `penetration` no `ammodesc.txt` (campo opcional).
