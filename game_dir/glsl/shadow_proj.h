@@ -146,7 +146,7 @@ float ShadowProj( const in vec3 world )
 		shadow = texture( u_ShadowMap0, shadowVert.xyz ) * 0.25;
 		shadow += texture( u_ShadowMap0, shadowVert.xyz + vec3(-1.0, -1.0, 0.0) * u_TexelSize[0]) * 0.0625;
 		shadow += texture( u_ShadowMap0, shadowVert.xyz + vec3(-1.0, 0.0, 0.0) * u_TexelSize[0]) * 0.125;
-		shadow += texture( u_ShadowMap0, shadowVert.xyz + vec2(-1.0, 1.0, 0.0) * u_TexelSize[0]) * 0.0625;
+		shadow += texture( u_ShadowMap0, shadowVert.xyz + vec3(-1.0, 1.0, 0.0) * u_TexelSize[0]) * 0.0625;
 		shadow += texture( u_ShadowMap0, shadowVert.xyz + vec3(0.0, -1.0, 0.0) * u_TexelSize[0]) * 0.125;
 		shadow += texture( u_ShadowMap0, shadowVert.xyz + vec3(0.0, 1.0, 0.0) * u_TexelSize[0]) * 0.125;
 		shadow += texture( u_ShadowMap0, shadowVert.xyz + vec3(1.0, -1.0, 0.0) * u_TexelSize[0]) * 0.0625;
@@ -165,7 +165,7 @@ float ShadowProj( const in vec3 world )
 		shadow = texture( u_ShadowMap0, shadowVert.xyz ) * 0.25;
 		shadow += texture( u_ShadowMap0, shadowVert.xyz + vec3(-1.0, -1.0, 0.0) * u_TexelSize[0]) * 0.0625;
 		shadow += texture( u_ShadowMap0, shadowVert.xyz + vec3(-1.0, 0.0, 0.0) * u_TexelSize[0]) * 0.125;
-		shadow += texture( u_ShadowMap0, shadowVert.xyz + vec2(-1.0, 1.0, 0.0) * u_TexelSize[0]) * 0.0625;
+		shadow += texture( u_ShadowMap0, shadowVert.xyz + vec3(-1.0, 1.0, 0.0) * u_TexelSize[0]) * 0.0625;
 		shadow += texture( u_ShadowMap0, shadowVert.xyz + vec3(0.0, -1.0, 0.0) * u_TexelSize[0]) * 0.125;
 		shadow += texture( u_ShadowMap0, shadowVert.xyz + vec3(0.0, 1.0, 0.0) * u_TexelSize[0]) * 0.125;
 		shadow += texture( u_ShadowMap0, shadowVert.xyz + vec3(1.0, -1.0, 0.0) * u_TexelSize[0]) * 0.0625;
@@ -175,7 +175,7 @@ float ShadowProj( const in vec3 world )
 	else if( vertexDistanceToCamera < u_ShadowSplitDist.y )
 	{
 		shadowVert = WorldToTexel( world, 1 );
-		shadow = texture( u_ShadowMap1, shadowVert.xyz ).;
+		shadow = texture( u_ShadowMap1, shadowVert.xyz );
 		
 	}
 	else
@@ -190,7 +190,7 @@ float ShadowProj( const in vec3 world )
 		shadow = texture( u_ShadowMap0, shadowVert.xyz ) * 0.25;
 		shadow += texture( u_ShadowMap0, shadowVert.xyz + vec3(-1.0, -1.0, 0.0) * u_TexelSize[0]) * 0.0625;
 		shadow += texture( u_ShadowMap0, shadowVert.xyz + vec3(-1.0, 0.0, 0.0) * u_TexelSize[0]) * 0.125;
-		shadow += texture( u_ShadowMap0, shadowVert.xyz + vec2(-1.0, 1.0, 0.0) * u_TexelSize[0]) * 0.0625;
+		shadow += texture( u_ShadowMap0, shadowVert.xyz + vec3(-1.0, 1.0, 0.0) * u_TexelSize[0]) * 0.0625;
 		shadow += texture( u_ShadowMap0, shadowVert.xyz + vec3(0.0, -1.0, 0.0) * u_TexelSize[0]) * 0.125;
 		shadow += texture( u_ShadowMap0, shadowVert.xyz + vec3(0.0, 1.0, 0.0) * u_TexelSize[0]) * 0.125;
 		shadow += texture( u_ShadowMap0, shadowVert.xyz + vec3(1.0, -1.0, 0.0) * u_TexelSize[0]) * 0.0625;
