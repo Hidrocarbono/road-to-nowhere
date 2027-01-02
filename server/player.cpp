@@ -93,6 +93,7 @@ BEGIN_DATADESC( CBasePlayer )
 	DEFINE_FIELD( m_bHasNVG, FIELD_BOOLEAN ),
 	DEFINE_FIELD( m_bNVGActive, FIELD_BOOLEAN ),
 	DEFINE_FIELD( m_iNVGBattery, FIELD_INTEGER ),
+	DEFINE_FIELD( m_bLastShotStrong, FIELD_BOOLEAN ),	// RTN: transitorio (vale so dentro de um tiro), registrado por seguranca
 	DEFINE_FIELD( m_flNVGTime, FIELD_TIME ),
 
 	// RTN: dialogo com escolhas - ver server/dialogsession.cpp. Precisa

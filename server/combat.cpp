@@ -1416,6 +1416,11 @@ static void RTN_NearMissCheck( CBaseEntity *pShooter, const Vector &vecSrc, cons
 {
 	static float s_flNextNearMiss = 0.0f;
 
+	// gpGlobals->time recomeca ao carregar save/mapa e o static nao e salvo:
+	// sem isto, um valor "do futuro" calaria o efeito ate o tempo alcanca-lo
+	if( s_flNextNearMiss > gpGlobals->time + 1.0f )
+		s_flNextNearMiss = 0.0f;
+
 	if( rtn_nearmiss.value <= 0.0f || gpGlobals->time < s_flNextNearMiss )
 		return;
 
