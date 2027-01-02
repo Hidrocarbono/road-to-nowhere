@@ -21,6 +21,7 @@
 */
 
 #include "func_recharge.h"
+#include "game.h"	// RTN: cvars do colete (rtn_armor_*)
 
 BEGIN_DATADESC( CRecharge )
 	DEFINE_FIELD( m_flNextCharge, FIELD_TIME ),
@@ -115,13 +116,16 @@ void CRecharge::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE use
 
 
 	// charge the player
-	if (m_hActivator->pev->armorvalue < 100)
+	// RTN: armorvalue agora sao "pontos de placa" (ver RTN_ArmorAbsorb): o teto e
+	// rtn_armor_max_plates * rtn_armor_plate_hp, nao mais 100
+	const float flArmorCap = Q_max( 1.0f, rtn_armor_max_plates.value ) * Q_max( 1.0f, rtn_armor_plate_hp.value );
+	if (m_hActivator->pev->armorvalue < flArmorCap)
 	{
 		m_iJuice--;
 		m_hActivator->pev->armorvalue += 1;
 
-		if (m_hActivator->pev->armorvalue > 100)
-			m_hActivator->pev->armorvalue = 100;
+		if (m_hActivator->pev->armorvalue > flArmorCap)
+			m_hActivator->pev->armorvalue = flArmorCap;
 	}
 
 	// govern the rate of charge

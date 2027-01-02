@@ -31,7 +31,7 @@ extern DLL_GLOBAL Vector		g_vecAttackDir;
 const char *CBreakable::pSpawnObjects[MAX_SPAWN_OBJECTS] =
 {
 	NULL,				// 0
-	"item_battery",		// 1
+	"item_armorplate",	// 1 (RTN: era item_battery, que agora e energia do NVG)
 	"item_healthkit",	// 2
 	"weapon_9mmhandgun",// 3
 	"ammo_9mmclip",		// 4

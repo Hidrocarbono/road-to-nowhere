@@ -53,8 +53,8 @@ void CWorldItem::Spawn( void )
 
 	switch (m_iType) 
 	{
-	case 44: // ITEM_BATTERY:
-		pEntity = CBaseEntity::Create( "item_battery", GetAbsOrigin(), GetAbsAngles() );
+	case 44: // ITEM_BATTERY: (RTN: vira placa de colete; item_battery agora e energia do NVG)
+		pEntity = CBaseEntity::Create( "item_armorplate", GetAbsOrigin(), GetAbsAngles() );
 		break;
 	case 42: // ITEM_ANTIDOTE:
 		pEntity = CBaseEntity::Create( "item_antidote", GetAbsOrigin(), GetAbsAngles() );

@@ -220,7 +220,7 @@ Decididas com o dono: placa de **20 pontos**, nasce com **2**, teto **4**, **sem
 - **Cvars (servidor):** `rtn_armor_plate_hp` 20, `rtn_armor_absorb_weak` 0.85, `rtn_armor_absorb_strong` 0.35, `rtn_armor_strong_damage` 11, `rtn_armor_start_plates` 2, `rtn_armor_max_plates` 4.
 - **Itens:** novo `item_armorplate` (`w_armour.mdl`, +1 placa, não pega com colete cheio); `item_battery` agora recarrega **só a bateria do NVG** (+50, exige ter o NVG; modelo `w_battery.mdl`). hgrunt larga `item_armorplate` onde largava `item_battery`. `primext.fgd` atualizado. Mapas antigos com `item_battery` passam a dar energia (trocar no editor).
 - **HUD:** `gmsgBattery` leva `(placas << 8) | %`; o cliente decodifica (`client/battery.cpp`), a barra azul continua em %, e o número de placas aparece ao lado.
-- **Pendente:** `func_recharge` (carregador) e `item_battery` em `func_breakable`/`world items` ainda usam `armorvalue` direto; campo `penetration` em `ammodesc.txt`; som/efeito de impacto na placa; colete nos inimigos.
+- **Compatibilidade aplicada:** `func_recharge` agora recarrega até o teto de placas (`max_plates × plate_hp`, não mais 100); `func_breakable` (spawn 1) e world item tipo 44 criam `item_armorplate`. **Pendente:** campo de penetração já feito (ver acima); som/efeito de impacto na placa; colete nos inimigos.
 
 ### Decisões de implementação (o que o código exige)
 1. **O colete NÃO usa `WEAPON_SUIT`.** O suit HEV do HL hoje libera lanterna
