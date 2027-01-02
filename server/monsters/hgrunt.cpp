@@ -208,6 +208,7 @@ void CHGrunt :: InitFlashlight( void )
 	pLight->pev->renderamt = GRUNT_FLASHLIGHT_DISTANCE; // o Spawn() divide por 8, o cliente multiplica de volta
 	pLight->pev->scale = GRUNT_FLASHLIGHT_CONE;	    // > 0 = spot
 	pLight->pev->spawnflags |= SF_DYNLIGHT_NOSHADOW | SF_DYNLIGHT_FLARE | SF_DYNLIGHT_DIEWITHOWNER;
+	pLight->pev->iuser1 |= CF_GUNLIGHT;		    // cliente desloca/inclina a luz (rtn_grunt_light_*)
 
 	KeyValueData kvd;
 	kvd.szClassName = "env_dynlight";
