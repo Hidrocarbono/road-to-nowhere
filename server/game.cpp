@@ -64,6 +64,12 @@ cvar_t	g_sync_physic = { "sv_sync_physic", "0", FCVAR_ARCHIVE };
 // jogador encontrou (classname + ObjectCaps). Ver CBasePlayer::PreThink.
 cvar_t	rtn_debug_canuse = { "rtn_debug_canuse", "0", 0 };
 
+// RTN: tiro de raspao - ver RTN_NearMissCheck() em combat.cpp
+cvar_t	rtn_nearmiss = { "rtn_nearmiss", "1", 0 };		// liga/desliga
+cvar_t	rtn_nearmiss_dist = { "rtn_nearmiss_dist", "100", 0 };	// distancia maxima da bala a cabeca (unidades)
+cvar_t	rtn_nearmiss_shake = { "rtn_nearmiss_shake", "0.8", 0 };	// amplitude do tremor de camera (0 = sem tremor)
+cvar_t	rtn_nearmiss_volume = { "rtn_nearmiss_volume", "0.8", 0 };	// volume maximo do zunido
+
 //CVARS FOR SKILL LEVEL SETTINGS
 // Agrunt
 cvar_t	sk_agrunt_health1 = {"sk_agrunt_health1","0"};
@@ -542,6 +548,10 @@ void GameDLLInit( void )
 	g_psv_stepsize = CVAR_GET_POINTER( "sv_stepsize" );
 	CVAR_REGISTER( &g_sync_physic );
 	CVAR_REGISTER( &rtn_debug_canuse );
+	CVAR_REGISTER( &rtn_nearmiss );
+	CVAR_REGISTER( &rtn_nearmiss_dist );
+	CVAR_REGISTER( &rtn_nearmiss_shake );
+	CVAR_REGISTER( &rtn_nearmiss_volume );
 
 	g_engfuncs.pfnAddServerCommand( "showtriggers_toggle", Cmd_ShowTriggers_f );
 

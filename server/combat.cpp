@@ -31,6 +31,7 @@
 #include "func_break.h"
 #include "monster_satchel.h"
 #include "dialogscript.h"
+#include "game.h"	// RTN: cvars do tiro de raspao (rtn_nearmiss*)
 
 extern DLL_GLOBAL Vector		g_vecAttackDir;
 extern DLL_GLOBAL int		g_iSkillLevel;
@@ -1403,6 +1404,73 @@ void CBaseMonster :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector
 
 /*
 ================
+RTN_NearMissCheck
+
+Tiro de raspao: bala de MONSTER que tem o jogador como inimigo e passa perto da
+cabeca dele sem acerta-lo toca um zunido (no ponto de maior aproximacao) e da
+um tremor leve de camera. Sem supressao/efeito na mira, so audio e camera.
+Tempo minimo entre efeitos pra uma rajada nao virar ruido continuo.
+================
+*/
+static void RTN_NearMissCheck( CBaseEntity *pShooter, const Vector &vecSrc, const Vector &vecImpact, edict_t *pHit )
+{
+	static float s_flNextNearMiss = 0.0f;
+
+	if( rtn_nearmiss.value <= 0.0f || gpGlobals->time < s_flNextNearMiss )
+		return;
+
+	if( !pShooter || pShooter->IsPlayer() )
+		return;
+
+	CBaseMonster *pMonster = pShooter->MyMonsterPointer();
+	if( !pMonster )
+		return;
+
+	CBaseEntity *pPlayer = UTIL_PlayerByIndex( 1 );
+	if( !pPlayer || !pPlayer->IsAlive() )
+		return;
+
+	CBaseEntity *pEnemy = pMonster->m_hEnemy;
+	if( pEnemy != pPlayer )
+		return; // nao esta atirando no jogador
+
+	if( pHit == pPlayer->edict() )
+		return; // acertou: isso e dano, nao raspao
+
+	const Vector seg = vecImpact - vecSrc;
+	const float len2 = DotProduct( seg, seg );
+	if( len2 < 1.0f )
+		return;
+
+	const Vector head = pPlayer->EyePosition();
+	const float t = DotProduct( head - vecSrc, seg ) / len2;
+	if( t <= 0.0f || t >= 1.0f )
+		return; // a bala para antes (ou nasce depois) do ponto mais proximo da cabeca
+
+	const Vector closest = vecSrc + seg * t;
+	const float maxDist = Q_max( 10.0f, rtn_nearmiss_dist.value );
+	const float dist = ( head - closest ).Length();
+
+	if( dist > maxDist )
+		return;
+
+	if(( closest - vecSrc ).Length() < 150.0f )
+		return; // tiro quase a queima-roupa do atirador
+
+	s_flNextNearMiss = gpGlobals->time + 0.4f;
+
+	const float closeness = 1.0f - ( dist / maxDist ); // 1 = raspando, 0 = no limite
+
+	static const char *pszWhiz[] = { "weapons/rtn_whiz1.wav", "weapons/rtn_whiz2.wav", "weapons/rtn_whiz3.wav" };
+	const float vol = bound( 0.0f, rtn_nearmiss_volume.value, 1.0f ) * ( 0.6f + 0.4f * closeness );
+	UTIL_EmitAmbientSound( pPlayer->edict(), closest, pszWhiz[RANDOM_LONG( 0, ARRAYSIZE( pszWhiz ) - 1 )], vol, ATTN_NORM, 0, RANDOM_LONG( 92, 108 ));
+
+	if( rtn_nearmiss_shake.value > 0.0f )
+		UTIL_ScreenShake( closest, rtn_nearmiss_shake.value * ( 0.5f + 0.5f * closeness ), 80.0f, 0.2f, 512.0f, true );
+}
+
+/*
+================
 FireBullets
 
 Go to the trouble of combining multiple pellets into a single damage call.
@@ -1482,6 +1550,9 @@ void CBaseEntity::FireBullets(ULONG cShots, Vector vecSrc, Vector vecDirShooting
 		// RTN: nucleo de impacto unificado com o do jogador/armas de script -
 		// ver RTN_ResolveBulletImpact() em weapons.cpp/weapons.h.
 		RTN_ResolveBulletImpact( pevAttacker, &tr, iBulletType, iDamage, vecDir, vecSrc, vecEnd, tracer != 0 );
+
+		// RTN: tiro de raspao (so monstro atirando no jogador)
+		RTN_NearMissCheck( this, vecSrc, tr.vecEndPos, tr.pHit );
 
 		// make bullet trails
 		UTIL_BubbleTrail(vecSrc, tr.vecEndPos, (flDistance * tr.flFraction) / 64.0);

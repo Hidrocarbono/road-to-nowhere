@@ -34,19 +34,31 @@ a leitura clara do HL. Modelos e extensões do HL continuam. O engine (Xash3D-FW
 
 ## Fase 1 — ganhos rápidos de balística
 
-### 1.1 Tiro de raspão (near-miss)
-Ao disparar um tiro de monstro, calcular a menor distância entre o segmento do tiro e o jogador.
-Abaixo de um limiar: som de estalo de bala + tremor leve de câmera + (opcional) supressão.
-- Onde: `CBaseEntity::FireBullets` (lado monstro).
-- Cvars: `rtn_nearmiss` (liga/desliga), `rtn_nearmiss_dist`.
+### 1.1 Tiro de raspão (near-miss) — IMPLEMENTADO na branch, compila, NÃO testado em jogo
 
-### 1.2 Dano por distância
-Campos novos **por munição** em `ammodesc.txt`: distância de início da queda, distância final e
-fração mínima de dano. Aplicado em `RTN_ResolveBulletImpact()`.
-- Dano é aplicado no servidor **[inferência: confirmar que o cliente não calcula dano]**, então
-  não deve quebrar a predição (que só precisa do mesmo espalhamento por seed).
-- **Cuidado:** `ammodesc.txt` é CRLF — editar preservando `\r\n` (ver CLAUDE.md).
-- Fallback: se o campo não existir, comportamento atual (sem queda).
+Decisões do dono: só **áudio e câmera** (sem supressão na mira), tremor **leve**, som **sintetizado** por enquanto.
+
+- **Onde:** `RTN_NearMissCheck()` em `server/combat.cpp`, chamado em `CBaseEntity::FireBullets` (lado
+  monstro) depois do impacto. Condições: atirador é monstro, o `m_hEnemy` dele é o jogador, a bala **não**
+  acertou o jogador, o ponto de maior aproximação à cabeça (`EyePosition`) cai **dentro** do segmento da
+  bala, a menos de `rtn_nearmiss_dist` (padrão 100) e a mais de 150 do atirador. Tempo mínimo entre
+  efeitos: 0,4 s.
+- **Efeitos:** zunido em `UTIL_EmitAmbientSound` no ponto de maior aproximação (volume sobe com a
+  proximidade, pitch 92–108) e `UTIL_ScreenShake` (amplitude 0,5–1× a cvar, 80 Hz, 0,2 s).
+- **Cvars (servidor, sem archive):** `rtn_nearmiss` (1), `rtn_nearmiss_dist` (100),
+  `rtn_nearmiss_shake` (0,8; 0 = sem tremor), `rtn_nearmiss_volume` (0,8).
+- **Som:** `game_dir/sound/weapons/rtn_whiz1..3.wav` gerados por síntese (ruído com filtro passa-banda
+  em varredura descendente ~5,5 kHz→1,9 kHz + estalo de 2 ms; 22050 Hz, 16 bit, mono). Conferi o
+  espectro, **não consigo ouvir**: se soar ruim, trocar por `.wav` real mantendo os nomes. Gerador:
+  não está no repo (script descartável).
+- Pré-carregados em `world.cpp` junto com os `ric*.wav`.
+- **Limitação conhecida:** um único contador de tempo global (jogo de 1 jogador).
+
+### 1.2 Dano por distância — **REMOVIDO DO ESCOPO** (decisão do dono)
+Auditoria: 16 unidades ≈ 1 pé (convenção Valve), então o alcance de 2048 dos monstros ≈ 39 m; nessa faixa
+um fuzil quase não perde energia. O campo `Distance` do `ammodesc.txt` só existe em 4 munições (granadas)
+e o parser apenas o lê. Só faria diferença em pistola/SMG/escopeta. Reavaliar só se aparecer o problema
+"escopeta mata a 30 m".
 
 ## Fase 2 — colete, placas e penetração de munição (DECIDIDO)
 

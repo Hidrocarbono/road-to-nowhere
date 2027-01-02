@@ -739,6 +739,11 @@ void CWorld :: Precache( void )
 	PRECACHE_SOUND ("weapons/ric3.wav");
 	PRECACHE_SOUND ("weapons/ric4.wav");
 	PRECACHE_SOUND ("weapons/ric5.wav");
+
+	// RTN: zunido do tiro de raspao (sintetizado - trocar por som real quando houver)
+	PRECACHE_SOUND ("weapons/rtn_whiz1.wav");
+	PRECACHE_SOUND ("weapons/rtn_whiz2.wav");
+	PRECACHE_SOUND ("weapons/rtn_whiz3.wav");
 //
 // Setup light animation tables. 'a' is total darkness, 'z' is maxbright.
 //

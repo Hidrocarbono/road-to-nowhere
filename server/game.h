@@ -48,6 +48,10 @@ extern cvar_t	*g_physdebug;	// quake physics debug
 extern cvar_t	*g_allow_physx;
 extern cvar_t	g_sync_physic;
 extern cvar_t	rtn_debug_canuse;	// RTN: diagnostico da maozinha de interacao
+extern cvar_t	rtn_nearmiss;		// RTN: tiro de raspao (bala de monstro passando perto do jogador)
+extern cvar_t	rtn_nearmiss_dist;
+extern cvar_t	rtn_nearmiss_shake;
+extern cvar_t	rtn_nearmiss_volume;
 
 #endif		// GAME_H
 
