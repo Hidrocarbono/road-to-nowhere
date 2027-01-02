@@ -212,6 +212,16 @@ extern void SpawnBlood(Vector vecSpot, int bloodColor, float flDamage);
 extern void RTN_ResolveBulletImpact( entvars_t *pevAttacker, TraceResult *ptr, int iBulletType,
 	int iDamage, const Vector &vecDir, const Vector &vecSrc, const Vector &vecEnd,
 	bool bSkipFallbackImpactFX = false );
+
+// RTN: colete com placas. O colete guarda "pontos de placa" (em pev->armorvalue
+// do jogador; placas = ceil(pontos / rtn_armor_plate_hp)). Funcao reutilizavel
+// (nao presa a CBasePlayer) para o CBaseMonster usar depois com o mesmo codigo.
+// Absorve uma fracao do dano (rtn_armor_absorb_weak/strong), limitada aos pontos
+// restantes; devolve o dano que CHEGA ao corpo e desconta de *pPoints.
+extern float RTN_ArmorAbsorb( float *pPoints, float flDamage, bool bStrongShot );
+// verdadeiro enquanto o tiro em curso (RTN_ResolveBulletImpact -> TraceAttack)
+// e "forte" (penetra mais). Lido pelo TraceAttack de quem tem colete.
+extern bool g_bRTNShotStrong;
 extern const char* DamageDecal( CBaseEntity *pEntity, int bitsDamageType );
 extern void RadiusDamage( Vector vecSrc, entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, float flRadius, int iClassIgnore, int bitsDamageType );
 

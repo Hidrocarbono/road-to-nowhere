@@ -16,13 +16,15 @@
 
 LINK_ENTITY_TO_CLASS(item_battery, CItemBattery);
 
+#define RTN_BATTERY_CHARGE	50	// pontos de energia (0..100) por bateria
+
 void CItemBattery::Spawn( void )
 { 
 	Precache( );
 	if (pev->model)
 		SET_MODEL(ENT(pev), STRING(pev->model)); //LRC
 	else
-		SET_MODEL(ENT(pev), "models/w_armour.mdl");  // RTN F10: colete a prova de balas (w_armour.mdl do user)
+		SET_MODEL(ENT(pev), "models/w_battery.mdl");  // RTN: energia (o colete agora e item_armorplate)
 	CItem::Spawn( );
 }
 
@@ -31,7 +33,7 @@ void CItemBattery::Precache( void )
 	if (pev->model)
 		PRECACHE_MODEL((char*)STRING(pev->model)); //LRC
 	else
-		PRECACHE_MODEL ("models/w_armour.mdl");  // RTN F10: colete (era w_battery.mdl)
+		PRECACHE_MODEL ("models/w_battery.mdl");
 
 	if (pev->noise)
 		PRECACHE_SOUND( (char*)STRING(pev->noise) ); //LRC
@@ -39,41 +41,25 @@ void CItemBattery::Precache( void )
 		PRECACHE_SOUND( "items/gunpickup2.wav" );
 }
 
+// RTN: item_battery deixou de ser armadura (isso agora e o item_armorplate):
+// recarrega ENERGIA - por ora a bateria da visao noturna (m_iNVGBattery, 0..100).
 BOOL CItemBattery::MyTouch( CBasePlayer *pPlayer )
 {
 	if ( pPlayer->pev->deadflag != DEAD_NO )
-	{
 		return FALSE;
-	}
 
-	if ((pPlayer->pev->armorvalue < MAX_NORMAL_BATTERY) && pPlayer->HasWeapon( WEAPON_SUIT ))
-	{
-		int pct;
-		char szcharge[64];
+	if ( !pPlayer->HasNVG() || pPlayer->m_iNVGBattery >= 100 )
+		return FALSE;
 
-		pPlayer->pev->armorvalue += gSkillData.batteryCapacity;
-		pPlayer->pev->armorvalue = Q_min(pPlayer->pev->armorvalue, MAX_NORMAL_BATTERY);
+	pPlayer->m_iNVGBattery = Q_min( 100, pPlayer->m_iNVGBattery + RTN_BATTERY_CHARGE );
+	pPlayer->NVGSendState();
 
-		if (pev->noise) EMIT_SOUND( pPlayer->edict(), CHAN_ITEM, STRING(pev->noise), 1, ATTN_NORM ); //LRC
-		else EMIT_SOUND( pPlayer->edict(), CHAN_ITEM, "items/gunpickup2.wav", 1, ATTN_NORM );
+	if (pev->noise) EMIT_SOUND( pPlayer->edict(), CHAN_ITEM, STRING(pev->noise), 1, ATTN_NORM );
+	else EMIT_SOUND( pPlayer->edict(), CHAN_ITEM, "items/gunpickup2.wav", 1, ATTN_NORM );
 
-		MESSAGE_BEGIN( MSG_ONE, gmsgItemPickup, NULL, pPlayer->pev );
-			WRITE_STRING( STRING(pev->classname) );
-		MESSAGE_END();
+	MESSAGE_BEGIN( MSG_ONE, gmsgItemPickup, NULL, pPlayer->pev );
+		WRITE_STRING( STRING(pev->classname) );
+	MESSAGE_END();
 
-			
-		// Suit reports new power level
-		// For some reason this wasn't working in release build -- round it.
-		pct = (int)( (float)(pPlayer->pev->armorvalue * 100.0) * (1.0/MAX_NORMAL_BATTERY) + 0.5);
-		pct = (pct / 5);
-		if (pct > 0)
-			pct--;
-		
-		sprintf( szcharge,"!HEV_%1dP", pct );
-			
-		//EMIT_SOUND_SUIT(ENT(pev), szcharge);
-		pPlayer->SetSuitUpdate(szcharge, FALSE, SUIT_NEXT_IN_30SEC);
-		return TRUE;		
-	}
-	return FALSE;
+	return TRUE;
 }

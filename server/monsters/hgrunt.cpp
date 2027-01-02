@@ -443,7 +443,7 @@ void CHGrunt :: DropRandomLoot( entvars_t *pevAttacker )
 			pszClassname = HGrunt_AmmoClassnameForKiller( pevAttacker );
 		break;
 	case HGRUNT_LOOT_BATTERY:
-		pszClassname = "item_battery";
+		pszClassname = "item_armorplate";	// RTN: placa de colete (item_battery agora e energia)
 		break;
 	case HGRUNT_LOOT_PAINKILLER:
 		pszClassname = "item_painkiller";

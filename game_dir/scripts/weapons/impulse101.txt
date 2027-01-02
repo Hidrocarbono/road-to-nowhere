@@ -24,3 +24,4 @@ ammo_ak74
 // itens proprios do RTN
 item_stimulant
 item_nvgoggles
+item_armorplate

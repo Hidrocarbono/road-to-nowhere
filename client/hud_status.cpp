@@ -253,6 +253,14 @@ int CHudStatus::Draw( float flTime )
 	float fArmorFill = (float)iBat / 100.0f;
 	RTN_DrawFill( bx, armorBy, bw, bh, m_hArmorEmpty, m_hArmorFull, fArmorFill, false );
 
+	// RTN: numero de placas ao lado da barra; vermelho com 0 (colete exposto)
+	{
+		int iPlates = gHUD.m_Battery.GetPlates();
+		int pr = 90, pg = 170, pb = 255;
+		if( iPlates <= 0 ) { pr = 255; pg = 40; pb = 40; }
+		gHUD.DrawHudNumber( bx + bw + XRES( 6 ), armorBy - ( gHUD.GetSpriteRect( gHUD.m_HUD_number_0 ).bottom - gHUD.GetSpriteRect( gHUD.m_HUD_number_0 ).top - bh ) / 2, DHN_DRAWZERO, iPlates, pr, pg, pb );
+	}
+
 	// ---- stamina: barra VERDE + icone raio (mascara HORIZONTAL) ----
 	if( m_hStaminaIcon )
 	{

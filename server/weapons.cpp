@@ -33,6 +33,7 @@
 #include "sv_materials.h"
 #include "user_messages.h"
 #include "weaponscript.h"
+#include "game.h"	// RTN: cvars do colete (rtn_armor_*)
 // gSkillData (skill.h) ja chega via monsters.h, usado por RTN_ResolveBulletImpact()
 
 extern int gEvilImpulse101;
@@ -213,7 +214,25 @@ void DecalGunshot( TraceResult *pTrace, int iBulletType, const vec3_t &origin, c
 // RTN: ver comentario em weapons.h - nucleo unificado de impacto de bala,
 // extraido de CBaseEntity::FireBullets (combat.cpp) e
 // CServerWeaponLayerImpl::FireBullets (server_weapon_layer_impl.cpp).
-void RTN_ResolveBulletImpact( entvars_t *pevAttacker, TraceResult *ptr, int iBulletType,
+bool g_bRTNShotStrong = false;
+
+float RTN_ArmorAbsorb( float *pPoints, float flDamage, bool bStrongShot )
+{
+	if( !pPoints || *pPoints <= 0.0f || flDamage <= 0.0f )
+		return flDamage;
+
+	const float frac = bound( 0.0f, bStrongShot ? rtn_armor_absorb_strong.value : rtn_armor_absorb_weak.value, 1.0f );
+	float absorbed = flDamage * frac;
+
+	// a placa "quebra inteira": o que excede os pontos restantes passa pro corpo
+	if( absorbed > *pPoints )
+		absorbed = *pPoints;
+
+	*pPoints -= absorbed;
+	return flDamage - absorbed;
+}
+
+static void RTN_ResolveBulletImpactInner( entvars_t *pevAttacker, TraceResult *ptr, int iBulletType,
 	int iDamage, const Vector &vecDir, const Vector &vecSrc, const Vector &vecEnd,
 	bool bSkipFallbackImpactFX )
 {
@@ -289,6 +308,23 @@ void RTN_ResolveBulletImpact( entvars_t *pevAttacker, TraceResult *ptr, int iBul
 			UTIL_DecalTrace( ptr, "{break1" );
 		break;
 	}
+}
+
+void RTN_ResolveBulletImpact( entvars_t *pevAttacker, TraceResult *ptr, int iBulletType,
+	int iDamage, const Vector &vecDir, const Vector &vecSrc, const Vector &vecEnd,
+	bool bSkipFallbackImpactFX )
+{
+	// "forte" = penetra mais a placa. Com dano explicito (armas de script) usa o
+	// dano como proxy (limiar rtn_armor_strong_damage); sem dano, pelo tipo de bala.
+	// [proxy: o campo "penetration" por municao no ammodesc.txt ainda nao existe]
+	if( iDamage > 0 )
+		g_bRTNShotStrong = ( iDamage >= rtn_armor_strong_damage.value );
+	else
+		g_bRTNShotStrong = ( iBulletType == BULLET_MONSTER_12MM || iBulletType == BULLET_PLAYER_357 );
+
+	RTN_ResolveBulletImpactInner( pevAttacker, ptr, iBulletType, iDamage, vecDir, vecSrc, vecEnd, bSkipFallbackImpactFX );
+
+	g_bRTNShotStrong = false;
 }
 
 //
@@ -435,6 +471,7 @@ void W_Precache(void)
 	// common world objects
 	UTIL_PrecacheOther( "item_suit" );
 	UTIL_PrecacheOther( "item_battery" );
+	UTIL_PrecacheOther( "item_armorplate" );
 	UTIL_PrecacheOther( "item_antidote" );
 	UTIL_PrecacheOther( "item_security" );
 	UTIL_PrecacheOther( "item_longjump" );

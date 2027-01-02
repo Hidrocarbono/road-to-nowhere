@@ -64,6 +64,14 @@ cvar_t	g_sync_physic = { "sv_sync_physic", "0", FCVAR_ARCHIVE };
 // jogador encontrou (classname + ObjectCaps). Ver CBasePlayer::PreThink.
 cvar_t	rtn_debug_canuse = { "rtn_debug_canuse", "0", 0 };
 
+// RTN: colete com placas - ver RTN_ArmorAbsorb() em weapons.cpp
+cvar_t	rtn_armor_plate_hp = { "rtn_armor_plate_hp", "20", 0 };
+cvar_t	rtn_armor_absorb_weak = { "rtn_armor_absorb_weak", "0.85", 0 };
+cvar_t	rtn_armor_absorb_strong = { "rtn_armor_absorb_strong", "0.35", 0 };
+cvar_t	rtn_armor_strong_damage = { "rtn_armor_strong_damage", "11", 0 };
+cvar_t	rtn_armor_start_plates = { "rtn_armor_start_plates", "2", 0 };
+cvar_t	rtn_armor_max_plates = { "rtn_armor_max_plates", "4", 0 };
+
 // RTN: tiro de raspao - ver RTN_NearMissCheck() em combat.cpp
 cvar_t	rtn_nearmiss = { "rtn_nearmiss", "1", 0 };		// liga/desliga
 cvar_t	rtn_nearmiss_dist = { "rtn_nearmiss_dist", "100", 0 };	// distancia maxima da bala a cabeca (unidades)
@@ -548,6 +556,12 @@ void GameDLLInit( void )
 	g_psv_stepsize = CVAR_GET_POINTER( "sv_stepsize" );
 	CVAR_REGISTER( &g_sync_physic );
 	CVAR_REGISTER( &rtn_debug_canuse );
+	CVAR_REGISTER( &rtn_armor_plate_hp );
+	CVAR_REGISTER( &rtn_armor_absorb_weak );
+	CVAR_REGISTER( &rtn_armor_absorb_strong );
+	CVAR_REGISTER( &rtn_armor_strong_damage );
+	CVAR_REGISTER( &rtn_armor_start_plates );
+	CVAR_REGISTER( &rtn_armor_max_plates );
 	CVAR_REGISTER( &rtn_nearmiss );
 	CVAR_REGISTER( &rtn_nearmiss_dist );
 	CVAR_REGISTER( &rtn_nearmiss_shake );

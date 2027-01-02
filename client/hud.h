@@ -385,7 +385,8 @@ public:
 	int VidInit( void );
 	int Draw(float flTime);
 	int MsgFunc_Battery(const char *pszName,  int iSize, void *pbuf );
-	int GetBat( void ) { return m_iBat; }  // RTN F10: CHudStatus le o armor
+	int GetBat( void ) { return m_iBat; }  // RTN F10: CHudStatus le o armor (0..100 = % da capacidade do colete)
+	int GetPlates( void ) { return m_iPlates; }  // RTN: numero de placas do colete
 
 private:
 	SpriteHandle m_hSprite1;
@@ -393,6 +394,7 @@ private:
 	wrect_t *m_prc1;
 	wrect_t *m_prc2;
 	int m_iBat;
+	int m_iPlates;
 	float m_fFade;
 	int m_iHeight;		// width of the battery innards
 };

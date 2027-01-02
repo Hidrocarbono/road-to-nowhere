@@ -52,6 +52,13 @@ extern cvar_t	rtn_nearmiss;		// RTN: tiro de raspao (bala de monstro passando pe
 extern cvar_t	rtn_nearmiss_dist;
 extern cvar_t	rtn_nearmiss_shake;
 extern cvar_t	rtn_nearmiss_volume;
+// RTN: colete com placas (ver RTN_ArmorAbsorb em weapons.cpp)
+extern cvar_t	rtn_armor_plate_hp;		// pontos de dano que uma placa absorve
+extern cvar_t	rtn_armor_absorb_weak;	// fracao absorvida de tiro fraco
+extern cvar_t	rtn_armor_absorb_strong;	// fracao absorvida de tiro forte
+extern cvar_t	rtn_armor_strong_damage;	// dano de tiro >= isto conta como forte (penetra mais)
+extern cvar_t	rtn_armor_start_plates;	// placas ao nascer
+extern cvar_t	rtn_armor_max_plates;		// teto de placas
 
 #endif		// GAME_H
 

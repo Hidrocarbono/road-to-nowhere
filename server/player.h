@@ -137,6 +137,13 @@ public:
 	BOOL		m_bHasNVG;		// jogador pegou o item
 	BOOL		m_bNVGActive;		// ligado agora
 	int		m_iNVGBattery;		// 0..100
+
+	// RTN: colete com placas. Os "pontos de placa" vivem em pev->armorvalue
+	// (placas = ceil(pontos / rtn_armor_plate_hp)); o tiro em curso e marcado
+	// como forte/fraco no TraceAttack e consumido no TakeDamage (transitorio).
+	BOOL		m_bLastShotStrong;
+	int		ArmorPlates( void );
+	int		GiveArmorPlate( int iCount = 1 );	// devolve quantas placas entraram
 	float		m_flNVGTime;		// proximo tique de drenagem/recarga
 
 	// RTN: dialogo com escolhas (server/dialogsession.cpp). Sessao 100%

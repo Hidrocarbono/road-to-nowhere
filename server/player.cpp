@@ -304,6 +304,32 @@ Vector CBasePlayer :: GetGunPosition( )
 }
 
 //=========================================================
+// RTN: colete com placas
+//=========================================================
+int CBasePlayer :: ArmorPlates( void )
+{
+	const float hp = Q_max( 1.0f, rtn_armor_plate_hp.value );
+	return (int)ceil( Q_max( 0.0f, pev->armorvalue ) / hp );
+}
+
+// devolve quantas placas entraram (0 = colete cheio)
+int CBasePlayer :: GiveArmorPlate( int iCount )
+{
+	const float hp = Q_max( 1.0f, rtn_armor_plate_hp.value );
+	const int iMax = (int)Q_max( 1.0f, rtn_armor_max_plates.value );
+	const int iNow = ArmorPlates();
+	const int iFree = iMax - iNow;
+
+	if( iFree <= 0 || iCount <= 0 )
+		return 0;
+
+	const int iAdd = Q_min( iCount, iFree );
+	// soma os pontos de uma placa inteira por unidade; a placa parcial atual segue parcial
+	pev->armorvalue = Q_min( pev->armorvalue + (float)iAdd * hp, (float)iMax * hp );
+	return iAdd;
+}
+
+//=========================================================
 // TraceAttack
 //=========================================================
 void CBasePlayer :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType)
@@ -311,6 +337,7 @@ void CBasePlayer :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector 
 	if ( pev->takedamage )
 	{
 		m_LastHitGroup = ptr->iHitgroup;
+		m_bLastShotStrong = g_bRTNShotStrong;	// RTN: ver RTN_ArmorAbsorb
 
 		switch ( ptr->iHitgroup )
 		{
@@ -392,27 +419,16 @@ int CBasePlayer :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, 
 	// keep track of amount of damage last sustained
 	m_lastDamageAmount = flDamage;
 
-	// Armor. 
-	if (pev->armorvalue && !(bitsDamageType & (DMG_FALL | DMG_DROWN)) )// armor doesn't protect against fall or drown damage!
+	// RTN: colete com placas. So tiro (DMG_BULLET) no tronco e absorvido; cabeca,
+	// membros, explosao, queda etc. ignoram a placa. m_LastHitGroup so vale pra
+	// tiro (fica velho em outros danos), entao e consumido e zerado aqui.
+	if (bitsDamageType & DMG_BULLET)
 	{
-		float flNew = flDamage * flRatio;
+		if (pev->armorvalue > 0 && (m_LastHitGroup == HITGROUP_CHEST || m_LastHitGroup == HITGROUP_STOMACH))
+			flDamage = RTN_ArmorAbsorb( &pev->armorvalue, flDamage, m_bLastShotStrong != FALSE );
 
-		float flArmor;
-
-		flArmor = (flDamage - flNew) * flBonus;
-
-		// Does this use more armor than we have?
-		if (flArmor > pev->armorvalue)
-		{
-			flArmor = pev->armorvalue;
-			flArmor *= (1/flBonus);
-			flNew = flDamage - flArmor;
-			pev->armorvalue = 0;
-		}
-		else
-			pev->armorvalue -= flArmor;
-		
-		flDamage = flNew;
+		m_LastHitGroup = HITGROUP_GENERIC;
+		m_bLastShotStrong = FALSE;
 	}
 
 	// this cast to INT is critical!!! If a player ends up with 0.5 health, the engine will get that
@@ -3157,7 +3173,9 @@ void CBasePlayer::Spawn( void )
 {
 	pev->classname		= MAKE_STRING("player");
 	pev->health		= 100;
-	pev->armorvalue		= 0;
+	// RTN: nasce com colete e rtn_armor_start_plates placas
+	pev->armorvalue		= bound( 0.0f, rtn_armor_start_plates.value, rtn_armor_max_plates.value ) * Q_max( 1.0f, rtn_armor_plate_hp.value );
+	m_bLastShotStrong	= FALSE;
 	pev->fuser2		= 100;  // RTN F10 fix: STAMINA inicia CHEIA (o fuser2 era 0
 					// no spawn -> barra de stamina do HUD P2 nascia vazia)
 	pev->takedamage		= DAMAGE_AIM;
@@ -4717,14 +4735,19 @@ void CBasePlayer :: UpdateClientData( void )
 		m_iClientHealth = pev->health;
 	}
 
-	if (pev->armorvalue != m_iClientBattery)
+	// RTN: a mensagem leva (placas << 8) | porcentagem (0..100 da capacidade
+	// maxima do colete) - o cliente decodifica (client/battery.cpp)
+	const int iMaxPoints = (int)( Q_max( 1.0f, rtn_armor_max_plates.value ) * Q_max( 1.0f, rtn_armor_plate_hp.value ));
+	const int iPct = bound( 0, (int)( pev->armorvalue * 100.0f / iMaxPoints + 0.5f ), 100 );
+	const int iArmorMsg = ( ArmorPlates() << 8 ) | iPct;
+
+	if (iArmorMsg != m_iClientBattery)
 	{
-		m_iClientBattery = pev->armorvalue;
+		m_iClientBattery = iArmorMsg;
 
 		ASSERT( gmsgBattery > 0 );
-		// send "health" update message
 		MESSAGE_BEGIN( MSG_ONE, gmsgBattery, NULL, pev );
-			WRITE_SHORT( (int)pev->armorvalue);
+			WRITE_SHORT( iArmorMsg );
 		MESSAGE_END();
 	}
 

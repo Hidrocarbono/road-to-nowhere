@@ -27,6 +27,7 @@ DECLARE_MESSAGE( m_Battery, Battery )
 int CHudBattery::Init( void )
 {
 	m_iBat = 0;
+	m_iPlates = 0;
 	m_fFade = 0;
 	m_iFlags = 0;
 
@@ -56,7 +57,11 @@ int CHudBattery:: MsgFunc_Battery(const char *pszName, int iSize, void *pbuf )
 	BEGIN_READ( pszName, pbuf, iSize );
 
 	m_iFlags |= HUD_ACTIVE;
-	int x = READ_SHORT();
+	int raw = READ_SHORT();
+
+	// RTN: servidor manda (placas << 8) | porcentagem (ver CBasePlayer::UpdateClientData)
+	int x = raw & 0xFF;
+	m_iPlates = ( raw >> 8 ) & 0xFF;
 
 	if( x != m_iBat )
 	{
