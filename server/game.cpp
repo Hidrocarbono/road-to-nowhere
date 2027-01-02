@@ -68,6 +68,7 @@ cvar_t	rtn_debug_canuse = { "rtn_debug_canuse", "0", 0 };
 cvar_t	rtn_armor_plate_hp = { "rtn_armor_plate_hp", "20", 0 };
 cvar_t	rtn_armor_absorb_weak = { "rtn_armor_absorb_weak", "0.85", 0 };
 cvar_t	rtn_armor_absorb_strong = { "rtn_armor_absorb_strong", "0.35", 0 };
+cvar_t	rtn_armor_pen_threshold = { "rtn_armor_pen_threshold", "2", 0 };
 cvar_t	rtn_armor_strong_damage = { "rtn_armor_strong_damage", "11", 0 };
 cvar_t	rtn_armor_start_plates = { "rtn_armor_start_plates", "2", 0 };
 cvar_t	rtn_armor_max_plates = { "rtn_armor_max_plates", "4", 0 };
@@ -559,6 +560,7 @@ void GameDLLInit( void )
 	CVAR_REGISTER( &rtn_armor_plate_hp );
 	CVAR_REGISTER( &rtn_armor_absorb_weak );
 	CVAR_REGISTER( &rtn_armor_absorb_strong );
+	CVAR_REGISTER( &rtn_armor_pen_threshold );
 	CVAR_REGISTER( &rtn_armor_strong_damage );
 	CVAR_REGISTER( &rtn_armor_start_plates );
 	CVAR_REGISTER( &rtn_armor_max_plates );

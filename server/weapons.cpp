@@ -215,6 +215,7 @@ void DecalGunshot( TraceResult *pTrace, int iBulletType, const vec3_t &origin, c
 // extraido de CBaseEntity::FireBullets (combat.cpp) e
 // CServerWeaponLayerImpl::FireBullets (server_weapon_layer_impl.cpp).
 bool g_bRTNShotStrong = false;
+const char *g_pszRTNShotAmmo = NULL;
 
 float RTN_ArmorAbsorb( float *pPoints, float flDamage, bool bStrongShot )
 {
@@ -314,10 +315,25 @@ void RTN_ResolveBulletImpact( entvars_t *pevAttacker, TraceResult *ptr, int iBul
 	int iDamage, const Vector &vecDir, const Vector &vecSrc, const Vector &vecEnd,
 	bool bSkipFallbackImpactFX )
 {
-	// "forte" = penetra mais a placa. Com dano explicito (armas de script) usa o
-	// dano como proxy (limiar rtn_armor_strong_damage); sem dano, pelo tipo de bala.
-	// [proxy: o campo "penetration" por municao no ammodesc.txt ainda nao existe]
-	if( iDamage > 0 )
+	// "forte" = penetra mais a placa. Prioridade: campo Penetration da municao
+	// (ammodesc.txt) >= rtn_armor_pen_threshold; senao, proxy pelo dano
+	// (rtn_armor_strong_damage); sem dano, pelo tipo de bala.
+	const char *pszAmmo = g_pszRTNShotAmmo;
+	if( !pszAmmo && pevAttacker )
+	{
+		CBaseEntity *pAtk = CBaseEntity::Instance( pevAttacker );
+		if( pAtk && pAtk->IsPlayer() )
+		{
+			CBasePlayer *pPl = (CBasePlayer *)pAtk;
+			if( pPl->m_pActiveItem )
+				pszAmmo = pPl->m_pActiveItem->pszAmmo1();
+		}
+	}
+	ammoinfo_t *pAmmoInfo = pszAmmo ? WeaponScript_FindAmmo( pszAmmo ) : NULL;
+
+	if( pAmmoInfo && pAmmoInfo->Penetration > 0 )
+		g_bRTNShotStrong = ( pAmmoInfo->Penetration >= rtn_armor_pen_threshold.value );
+	else if( iDamage > 0 )
 		g_bRTNShotStrong = ( iDamage >= rtn_armor_strong_damage.value );
 	else
 		g_bRTNShotStrong = ( iBulletType == BULLET_MONSTER_12MM || iBulletType == BULLET_PLAYER_357 );

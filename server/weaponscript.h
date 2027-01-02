@@ -65,6 +65,7 @@ typedef struct ammoinfo_s
 	int	MonsterDamage;
 	int	Damage;
 	float	Distance;
+	int	Penetration;	// RTN: 0 = nao definido; 1 fraco .. 3 forte (ver RTN_ArmorAbsorb)
 	int	NumShots;
 	char	ShellModel[MAX_WEAPON_MODELS];
 	char	Missile[MAX_AMMO_NAME];

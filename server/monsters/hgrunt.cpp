@@ -1177,7 +1177,9 @@ void CHGrunt :: Shoot ( void )
 			iScriptDamage = 1;
 	}
 
+	g_pszRTNShotAmmo = FStringNull( m_iszScriptAmmo ) ? NULL : STRING( m_iszScriptAmmo );	// RTN: Penetration da municao
 	FireBullets(1, vecShootOrigin, vecShootDir, vecConeSpread, 2048, BULLET_MONSTER_MP5, 4, iScriptDamage ); // shoot +-5 degrees (perto; alarga a distancia, ver RTN_ACCURACY_FALLOFF_*)
+	g_pszRTNShotAmmo = NULL;
 
 	pev->effects |= EF_MUZZLEFLASH;
 	

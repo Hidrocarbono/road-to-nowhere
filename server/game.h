@@ -56,6 +56,7 @@ extern cvar_t	rtn_nearmiss_volume;
 extern cvar_t	rtn_armor_plate_hp;		// pontos de dano que uma placa absorve
 extern cvar_t	rtn_armor_absorb_weak;	// fracao absorvida de tiro fraco
 extern cvar_t	rtn_armor_absorb_strong;	// fracao absorvida de tiro forte
+extern cvar_t	rtn_armor_pen_threshold;	// Penetration (ammodesc) >= isto conta como tiro forte
 extern cvar_t	rtn_armor_strong_damage;	// dano de tiro >= isto conta como forte (penetra mais)
 extern cvar_t	rtn_armor_start_plates;	// placas ao nascer
 extern cvar_t	rtn_armor_max_plates;		// teto de placas

@@ -222,6 +222,9 @@ extern float RTN_ArmorAbsorb( float *pPoints, float flDamage, bool bStrongShot )
 // verdadeiro enquanto o tiro em curso (RTN_ResolveBulletImpact -> TraceAttack)
 // e "forte" (penetra mais). Lido pelo TraceAttack de quem tem colete.
 extern bool g_bRTNShotStrong;
+// nome da municao do tiro de MONSTRO em curso (o hgrunt seta antes do FireBullets e limpa depois);
+// para o jogador vem da arma ativa. Usado para ler "Penetration" do ammodesc.txt.
+extern const char *g_pszRTNShotAmmo;
 extern const char* DamageDecal( CBaseEntity *pEntity, int bitsDamageType );
 extern void RadiusDamage( Vector vecSrc, entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, float flRadius, int iClassIgnore, int bitsDamageType );
 

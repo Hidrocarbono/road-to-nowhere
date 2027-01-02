@@ -298,6 +298,7 @@ static void WS_ApplyAmmoInfo( void *out, const char *key, const char *val, char 
 	else if( !WS_stricmp( key, "MonsterDamage" ) ) a->MonsterDamage = atoi( val );
 	else if( !WS_stricmp( key, "Damage" ) ) a->Damage = atoi( val );
 	else if( !WS_stricmp( key, "Distance" ) ) a->Distance = atof( val );
+	else if( !WS_stricmp( key, "Penetration" ) ) a->Penetration = atoi( val );
 	else if( !WS_stricmp( key, "NumShots" ) ) a->NumShots = atoi( val );
 	else if( !WS_stricmp( key, "ShellModel" ) ) WS_strncpy( a->ShellModel, val, sizeof( a->ShellModel ) );
 	else if( !WS_stricmp( key, "Missile" ) ) WS_strncpy( a->Missile, val, sizeof( a->Missile ) );

@@ -24,6 +24,7 @@ ammoinfo					// begin ammo definition
 	MaxCarry		60		// max carry for players
 	PlayerDamage	12		// damage if bullet was fired by player (affected to monsters)
 	MonsterDamage	7		// damage if bullet was fired by monster (affected to client in singleplayer)
+	Penetration	1		// RTN: 1 fraco .. 3 forte (colete: rtn_armor_pen_threshold)
 	ShellModel	"models/glock_shell.mdl"
 }
 
@@ -33,6 +34,7 @@ ammoinfo					// begin ammo definition
 	MaxCarry		100		// max carry for players
 	PlayerDamage	20		// damage if bullet was fired by player (affected to monsters)
 	MonsterDamage	5		// damage if bullet was fired by monster (affected to client in singleplayer) 
+	Penetration	1		// RTN: 1 fraco .. 3 forte (colete: rtn_armor_pen_threshold)
 	ShellModel	"models/aps_shell.mdl"
 }
 
@@ -42,6 +44,7 @@ ammoinfo					// begin ammo definition
 	MaxCarry		200		// max carry for players
 	PlayerDamage	13		// damage if bullet was fired by player (affected to monsters)
 	MonsterDamage	8		// damage if bullet was fired by monster (affected to client in singleplayer) 
+	Penetration	1		// RTN: 1 fraco .. 3 forte (colete: rtn_armor_pen_threshold)
 	ShellModel	"models/aps_shell.mdl"
 }
 
@@ -56,6 +59,7 @@ ammoinfo					// begin ammo definition
 	MaxCarry		200		// max carry for players
 	PlayerDamage	18		// damage if bullet was fired by player (affected to monsters)
 	MonsterDamage	11		// damage if bullet was fired by monster (affected to client in singleplayer)
+	Penetration	2		// RTN: 1 fraco .. 3 forte (colete: rtn_armor_pen_threshold)
 	ShellModel	"models/aks_shell.mdl"
 }
 
@@ -69,6 +73,7 @@ ammoinfo					// begin ammo definition
 	MaxCarry		120		// max carry for players
 	PlayerDamage	22		// damage if bullet was fired by player (affected to monsters)
 	MonsterDamage	13		// damage if bullet was fired by monster (affected to client in singleplayer)
+	Penetration	3		// RTN: 1 fraco .. 3 forte (colete: rtn_armor_pen_threshold)
 	ShellModel	"models/aks_shell.mdl"
 }
 
@@ -78,6 +83,7 @@ ammoinfo					// begin ammo definition
 	MaxCarry		150		// max carry for players
 	PlayerDamage	15		// damage if bullet was fired by player (affected to monsters)
 	MonsterDamage	10		// damage if bullet was fired by monster (affected to client in singleplayer) 
+	Penetration	2		// RTN: 1 fraco .. 3 forte (colete: rtn_armor_pen_threshold)
 	ShellModel	"models/aks_shell.mdl"
 }
 
@@ -87,6 +93,7 @@ ammoinfo					// begin ammo definition
 	MaxCarry		80		// max carry for players
 	PlayerDamage	25		// damage if bullet was fired by player (affected to monsters)
 	MonsterDamage	14		// damage if bullet was fired by monster (affected to client in singleplayer) 
+	Penetration	3		// RTN: 1 fraco .. 3 forte (colete: rtn_armor_pen_threshold)
 	ShellModel	"models/val_shell.mdl"
 }
 
@@ -96,6 +103,7 @@ ammoinfo					// begin ammo definition
 	MaxCarry		200		// max carry for players
 	PlayerDamage	25		// damage if bullet was fired by player (affected to monsters)
 	MonsterDamage	12		// damage if bullet was fired by monster (affected to client in singleplayer) 
+	Penetration	2		// RTN: 1 fraco .. 3 forte (colete: rtn_armor_pen_threshold)
 	ShellModel	"models/rpk_shell.mdl"
 }
 
@@ -105,6 +113,7 @@ ammoinfo					// begin ammo definition
 	MaxCarry		60		// max carry for players
 	PlayerDamage	15		// damage if bullet was fired by player (affected to monsters)
 	MonsterDamage	12		// damage if bullet was fired by monster (affected to client in singleplayer) 
+	Penetration	2		// RTN: 1 fraco .. 3 forte (colete: rtn_armor_pen_threshold)
 	ShellModel	"models/tt33_shell.mdl"
 }
 
