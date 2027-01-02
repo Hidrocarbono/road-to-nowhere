@@ -245,6 +245,7 @@ public:
 	int	m_iLastFireCheckResult; // resultado do último CheckRangeAttack1: 0-atira de qualquer jeito, 1-só agachado, 2-só em pé
 
 	EHANDLE	m_hFlashlight; // env_dynlight anexado à arma, ver InitFlashlight()
+	EHANDLE	m_hFlashlightFill; // omni pequena de preenchimento em volta do grunt
 
 	float	m_flNextWanderTime; // cooldown do WanderRandomly() — tanto pra esperar parado quanto pra tentar de novo se falhou
 

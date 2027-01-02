@@ -807,6 +807,9 @@ void CDynamicLight::PVSThink(void)
 
 		if( !pOwner || FBitSet( pOwner->pev->flags, FL_KILLME ) || pOwner->pev->deadflag != DEAD_NO )
 		{
+			ALERT( at_console, "env_dynlight ent %d: dono %s, removendo a luz\n", ENTINDEX( edict() ),
+				pOwner ? "morto/removido" : "inexistente" );
+
 			// o ponto auxiliar de PVS (info_target) e criado no Spawn e nao
 			// some junto com a luz - remove os dois
 			if( pev->enemy )

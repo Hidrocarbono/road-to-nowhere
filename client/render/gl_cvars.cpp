@@ -205,9 +205,15 @@ void R_InitializeConVars()
 	r_sun_daytime = CVAR_REGISTER("r_sun_daytime", "12", FCVAR_CLIENTDLL);
 	// RTN: lanterna do jogador (antes fixo no codigo: cone 35, +30 perto de
 	// parede, intensidade 1.4). Valor 35 / 30 / 1.4 = comportamento antigo.
-	rtn_flashlight_fov = CVAR_REGISTER("rtn_flashlight_fov", "50", FCVAR_ARCHIVE);
+	// Padroes 60 / 30 / 5.5 = calibrados em jogo pelo dono do projeto.
+	rtn_flashlight_fov = CVAR_REGISTER("rtn_flashlight_fov", "60", FCVAR_ARCHIVE);
 	rtn_flashlight_fov_close = CVAR_REGISTER("rtn_flashlight_fov_close", "30", FCVAR_ARCHIVE);
-	rtn_flashlight_intensity = CVAR_REGISTER("rtn_flashlight_intensity", "2.2", FCVAR_ARCHIVE);
+	rtn_flashlight_intensity = CVAR_REGISTER("rtn_flashlight_intensity", "5.5", FCVAR_ARCHIVE);
+	// RTN: lanterna do grunt (env_dynlight com CF_GUNLIGHT): inclinacao do feixe
+	// pra baixo (graus), altura em relacao aos olhos e avanco a frente (unidades)
+	CVAR_REGISTER("rtn_grunt_light_pitch", "0", FCVAR_ARCHIVE);
+	CVAR_REGISTER("rtn_grunt_light_up", "10", FCVAR_ARCHIVE);
+	CVAR_REGISTER("rtn_grunt_light_fwd", "20", FCVAR_ARCHIVE);
 	r_renderplayershadow = CVAR_REGISTER("r_renderplayershadow", "1", FCVAR_ARCHIVE);
 	r_shadowmap_size = CVAR_REGISTER("gl_shadowmap_size", "1024", FCVAR_ARCHIVE);
 	r_occlusion_culling = CVAR_REGISTER("r_occlusion_culling", "0", FCVAR_ARCHIVE);

@@ -47,6 +47,7 @@ BEGIN_DATADESC( CHGrunt )
 	DEFINE_FIELD( m_voicePitch, FIELD_INTEGER ),
 	DEFINE_FIELD( m_iSentence, FIELD_INTEGER ),
 	DEFINE_FIELD( m_hFlashlight, FIELD_EHANDLE ),
+	DEFINE_FIELD( m_hFlashlightFill, FIELD_EHANDLE ),
 	DEFINE_FIELD( m_flNextWanderTime, FIELD_TIME ),
 	DEFINE_FIELD( m_vecPostOrigin, FIELD_POSITION_VECTOR ),
 	DEFINE_FIELD( m_iszWeaponScript, FIELD_STRING ),
@@ -190,9 +191,15 @@ void CHGrunt :: JustSpoke( void )
 #define SF_DYNLIGHT_DIEWITHOWNER	16
 
 // ajuste aqui (valores iniciais - calibrar em jogo)
-#define GRUNT_FLASHLIGHT_DISTANCE	700.0f	// alcance do feixe
-#define GRUNT_FLASHLIGHT_CONE		38.0f	// abertura total do cone, em graus
-#define GRUNT_FLASHLIGHT_BRIGHTNESS	"2.2"
+#define GRUNT_FLASHLIGHT_DISTANCE	900.0f	// alcance do feixe
+#define GRUNT_FLASHLIGHT_CONE		60.0f	// abertura total do cone, em graus (igual ao padrao do jogador)
+// o cliente multiplica a cor da env_dynlight por lightstyle/550 (~0.47 no estilo 0),
+// entao o valor nominal precisa ser ~2x o da lanterna do jogador (5.5) pra render igual
+#define GRUNT_FLASHLIGHT_BRIGHTNESS	"11.0"
+// luz de preenchimento omni em volta do grunt (mesma regra do ~0.47 do cliente;
+// "3.0" nominal ~ 1.4 efetivo, bem mais fraca que o feixe). Raio max 2040 (8 bits*8).
+#define GRUNT_FLASHLIGHT_FILL_RADIUS	220.0f
+#define GRUNT_FLASHLIGHT_FILL_BRIGHTNESS	"3.0"
 
 void CHGrunt :: InitFlashlight( void )
 {
@@ -210,6 +217,7 @@ void CHGrunt :: InitFlashlight( void )
 	pLight->pev->renderamt = GRUNT_FLASHLIGHT_DISTANCE; // o Spawn() divide por 8, o cliente multiplica de volta
 	pLight->pev->scale = GRUNT_FLASHLIGHT_CONE;	    // > 0 = spot
 	pLight->pev->spawnflags |= SF_DYNLIGHT_NOSHADOW | SF_DYNLIGHT_FLARE | SF_DYNLIGHT_DIEWITHOWNER;
+	pLight->pev->iuser1 |= CF_GUNLIGHT;		    // cliente desloca/inclina a luz (rtn_grunt_light_*)
 
 	KeyValueData kvd;
 	kvd.szClassName = "env_dynlight";
@@ -229,6 +237,42 @@ void CHGrunt :: InitFlashlight( void )
 		pLight->Use( this, this, USE_OFF, 0 ); // nasce desligada
 
 	m_hFlashlight = pLight;
+
+	// luz de preenchimento: omni pequena, sem sombra, presa ao grunt - o brilho
+	// difuso que uma lanterna espalha em volta de quem a segura. Sem ela o corpo
+	// do grunt fica no escuro total (o feixe so ilumina o que esta a frente).
+	// So existe se a lanterna nasce ligada (nao ha liga/desliga em jogo).
+	if ( FBitSet( pev->spawnflags, SF_GRUNT_FLASHLIGHT_ON ) )
+	{
+		CBaseEntity *pFill = CreateEntityByName( "env_dynlight" );
+		if ( pFill )
+		{
+			pFill->pev->owner = edict();
+			pFill->SetAbsOrigin( pev->origin );
+			pFill->SetAbsAngles( Vector( 0, pev->angles.y, 0 ) );
+			pFill->pev->rendercolor = Vector( 255, 235, 190 );
+			pFill->pev->renderamt = GRUNT_FLASHLIGHT_FILL_RADIUS;	// scale 0 = omni
+			pFill->pev->scale = 0;
+			pFill->pev->spawnflags |= SF_DYNLIGHT_NOSHADOW | SF_DYNLIGHT_DIEWITHOWNER;
+
+			KeyValueData kvdFill;
+			kvdFill.szClassName = "env_dynlight";
+			kvdFill.szKeyName = "brightness";
+			kvdFill.szValue = GRUNT_FLASHLIGHT_FILL_BRIGHTNESS;
+			kvdFill.fHandled = FALSE;
+			pFill->KeyValue( &kvdFill );
+
+			DispatchSpawn( pFill->edict() );
+			pFill->pev->movetype = MOVETYPE_FOLLOW;
+			pFill->pev->aiment = edict();
+			m_hFlashlightFill = pFill;
+		}
+	}
+
+	// diagnostico (console): ajuda a rastrear sumico de grunt/luz em mapa novo
+	ALERT( at_console, "InitFlashlight: grunt ent %d \"%s\" em %.0f %.0f %.0f (flags %d) -> luz ent %d\n",
+		ENTINDEX( edict() ), STRING( pev->targetname ), pev->origin.x, pev->origin.y, pev->origin.z,
+		pev->spawnflags, ENTINDEX( pLight->edict() ));
 }
 
 //=========================================================
@@ -236,10 +280,21 @@ void CHGrunt :: InitFlashlight( void )
 //=========================================================
 void CHGrunt :: RemoveFlashlight( void )
 {
-	if ( m_hFlashlight == NULL )
+	if ( m_hFlashlight == NULL && m_hFlashlightFill == NULL )
 		return;
 
+	if ( m_hFlashlight == NULL )
+	{
+		CBaseEntity *pF = m_hFlashlightFill;
+		if ( pF ) { if ( pF->pev->enemy ) UTIL_Remove( CBaseEntity::Instance( pF->pev->enemy )); pF->pev->effects |= EF_NODRAW; UTIL_Remove( pF ); }
+		m_hFlashlightFill = NULL;
+		return;
+	}
+
 	CBaseEntity *pLight = m_hFlashlight;
+
+	ALERT( at_console, "RemoveFlashlight: grunt ent %d \"%s\" (luz ent %d)\n",
+		ENTINDEX( edict() ), STRING( pev->targetname ), ENTINDEX( pLight->edict() ));
 
 	// o ponto auxiliar de PVS do spot (info_target criado no Spawn da luz)
 	// nao some junto com ela
@@ -251,6 +306,16 @@ void CHGrunt :: RemoveFlashlight( void )
 	pLight->pev->effects |= EF_NODRAW;
 	UTIL_Remove( pLight );
 	m_hFlashlight = NULL;
+
+	if ( m_hFlashlightFill != NULL )
+	{
+		CBaseEntity *pFill = m_hFlashlightFill;
+		if ( pFill->pev->enemy )
+			UTIL_Remove( CBaseEntity::Instance( pFill->pev->enemy ));
+		pFill->pev->effects |= EF_NODRAW;
+		UTIL_Remove( pFill );
+		m_hFlashlightFill = NULL;
+	}
 }
 
 //=========================================================

@@ -518,3 +518,8 @@ servidor envia a hora (mensagem de usuário, ex. a cada minuto de jogo) → clie
    (hora do dia/sol dinâmico descartado por custo; clima por estados adiado)
 
 Tamanho (estimativa, não medição): 1, 2 e 7 pequenos; 3, 5 médios; 4 e 6 médios a grandes.
+
+## Lanterna do grunt — estado atual (calibrado em jogo pelo dono)
+- Feixe spot: cone 60°, alcance 900, brilho nominal 11.0 (o cliente multiplica por ~0,47). Fica presa ao grunt por `MOVETYPE_FOLLOW`; o cliente (`cl_env_dynlight.cpp`, flag `CF_GUNLIGHT`) desloca/inclina por cvar. **Padrões do dono:** `rtn_grunt_light_pitch 0`, `rtn_grunt_light_up 10`, `rtn_grunt_light_fwd 20` (salvos com `FCVAR_ARCHIVE`).
+- **Luz de preenchimento:** segunda `env_dynlight` omni (raio 220, brilho nominal 3.0, sem sombra) presa ao grunt, para o corpo dele não ficar no escuro total. Só existe se a lanterna nasce ligada; some junto com o feixe na morte (`RemoveFlashlight`). Valores iniciais, a calibrar em jogo.
+- Teste em jogo (build `53222973530`): a luz some na morte (log `RemoveFlashlight`); o corpo do grunt ficava escuro, o que motivou o preenchimento.

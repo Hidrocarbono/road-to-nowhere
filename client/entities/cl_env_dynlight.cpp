@@ -118,6 +118,18 @@ void CEntityEnvDynlight::GetLightVectors(Vector &origin, Vector &angles) const
 				// add the eye position for monster
 				if (pParent->curstate.eflags & EFLAG_SLERP)
 					origin += pStudioHeader->eyeposition;
+
+				// RTN: lanterna de arma de monstro - sai mais perto da arma e
+				// inclinada pra baixo (horizontal, a luz so tocava o chao
+				// bem longe do NPC). Ajustavel ao vivo por cvar.
+				if (FBitSet(m_pEntity->curstate.iuser1, CF_GUNLIGHT))
+				{
+					Vector fwd;
+					gEngfuncs.pfnAngleVectors(angles, fwd, NULL, NULL);
+					origin += fwd * gEngfuncs.pfnGetCvarFloat("rtn_grunt_light_fwd");
+					origin.z += gEngfuncs.pfnGetCvarFloat("rtn_grunt_light_up");
+					angles.x += gEngfuncs.pfnGetCvarFloat("rtn_grunt_light_pitch"); // + = para baixo
+				}
 			}
 			else
 			{

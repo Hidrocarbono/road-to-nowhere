@@ -141,6 +141,7 @@
 
 // custom flags for entities
 #define CF_STATIC_ENTITY		(1<<0)	// this entity is completely static (non-moving brush or env_static)
+#define CF_GUNLIGHT		(1<<8)	// RTN: env_dynlight presa a monstro (lanterna de arma) - cliente aplica offset/pitch por cvar
 #define CF_STATIC_LIGHTMAPPED	(1<<1)	// this entity have a baked lightmaps
 
 // custom flags for func_monitor
